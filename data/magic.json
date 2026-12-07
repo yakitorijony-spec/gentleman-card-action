@@ -1,0 +1,40 @@
+{
+  "note": "枚数と文言はここ。効果の処理は js/engine.js の MAGIC_EFFECT。新しいカードは id を足し、同じ名前の関数を足す。",
+  "cards": [
+    {
+      "id": "peek",
+      "name": "のぞき見",
+      "copies": 4,
+      "timing": "plan",
+      "text": "相手の手札から、カードを一枚だけランダムに見る。"
+    },
+    {
+      "id": "shuffle",
+      "name": "大シャッフル",
+      "copies": 3,
+      "timing": "plan",
+      "text": "両者の手札をすべて戻し、同じ枚数だけ引き直す。"
+    },
+    {
+      "id": "boost",
+      "name": "ブースト",
+      "copies": 4,
+      "timing": "commit",
+      "text": "このラウンドに勝つとダメージが2倍。負けたときは、その2倍を自分の体力から失う。"
+    },
+    {
+      "id": "extra",
+      "name": "エクストラ",
+      "copies": 4,
+      "timing": "commit",
+      "text": "このラウンドの呼び名に、飾り言葉をもう一枚足す。"
+    },
+    {
+      "id": "flush",
+      "name": "八切り",
+      "copies": 2,
+      "timing": "after",
+      "text": "判定のあと、ダメージの前に切る。このラウンドの勝敗も自爆も無かったことになる。"
+    }
+  ]
+}

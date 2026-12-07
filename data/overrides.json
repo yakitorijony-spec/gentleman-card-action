@@ -1,0 +1,3 @@
+{
+  "note": "いまの採点は scripts/generate-scores.mjs が作ります。個別の上書きは docs/owner-calibration.json の ownerTier から --write で入れます。"
+}

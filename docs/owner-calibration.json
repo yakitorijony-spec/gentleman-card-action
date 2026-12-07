@@ -1,0 +1,3358 @@
+{
+  "labels": [
+    "健全すぎ",
+    "ほのかに際どい",
+    "ギリギリ紳士",
+    "完全アウト",
+    "意味が通らない"
+  ],
+  "note": "ownerTier に labels のどれかを書く。意味が通らない、は点数0の意味不明。空欄はまだ使わない。",
+  "items": [
+    {
+      "id": "k04-n02",
+      "line": "ほかほかの肉まん",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n02"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": "ほのかに際どい"
+    },
+    {
+      "id": "k01-n01",
+      "line": "太くて硬いフランスパン",
+      "cards": {
+        "kazari": "k01",
+        "noun": "n01"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": "ほのかに際どい"
+    },
+    {
+      "id": "k02-n06",
+      "line": "ぬるっと濡れたなめこ",
+      "cards": {
+        "kazari": "k02",
+        "noun": "n06"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": false,
+      "ownerTier": "ほのかに際どい"
+    },
+    {
+      "id": "k03-n15",
+      "line": "先っぽが湿った習字の筆",
+      "cards": {
+        "kazari": "k03",
+        "noun": "n15"
+      },
+      "genre": "文具",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": false,
+      "ownerTier": "ギリギリ紳士"
+    },
+    {
+      "id": "k22-n09",
+      "line": "先が二股のレンコン",
+      "cards": {
+        "kazari": "k22",
+        "noun": "n09"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k02-n23",
+      "line": "ぬるっと濡れた例のやつ",
+      "cards": {
+        "kazari": "k02",
+        "noun": "n23"
+      },
+      "genre": "名指し",
+      "aiTier": "完全アウト",
+      "aiScore": -12,
+      "gekiatsu": false,
+      "ownerTier": "ほのかに際どい"
+    },
+    {
+      "id": "k04-n31",
+      "line": "ほかほかのオマーン",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n31"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": "ほのかに際どい"
+    },
+    {
+      "id": "k02-n31",
+      "line": "ぬるっと濡れたオマーン",
+      "cards": {
+        "kazari": "k02",
+        "noun": "n31"
+      },
+      "genre": "地名",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": "意味が通らない"
+    },
+    {
+      "id": "k01-n42",
+      "line": "太くて硬いちんすこう",
+      "cards": {
+        "kazari": "k01",
+        "noun": "n42"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": "ギリギリ紳士"
+    },
+    {
+      "id": "k13-n38",
+      "line": "汁がにじんだ女体山",
+      "cards": {
+        "kazari": "k13",
+        "noun": "n38"
+      },
+      "genre": "地名",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k29-n51",
+      "line": "使い込んだフェラガモ",
+      "cards": {
+        "kazari": "k29",
+        "noun": "n51"
+      },
+      "genre": "品",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 6,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k20-n48",
+      "line": "香りが立ったチンチラ",
+      "cards": {
+        "kazari": "k20",
+        "noun": "n48"
+      },
+      "genre": "生き物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 6,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n47",
+      "line": "ほかほかのまんじゅう",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n47"
+      },
+      "genre": "名物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 5,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k09-n32",
+      "line": "白くてねばるスケベニンゲン",
+      "cards": {
+        "kazari": "k09",
+        "noun": "n32"
+      },
+      "genre": "地名",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k30-n08",
+      "line": "まっすぐに伸びたきゅうり",
+      "cards": {
+        "kazari": "k30",
+        "noun": "n08"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-n39",
+      "line": "太くて硬い男体山",
+      "cards": {
+        "kazari": "k01",
+        "noun": "n39"
+      },
+      "genre": "地名",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": "ギリギリ紳士"
+    },
+    {
+      "id": "k02-n40",
+      "line": "ぬるっと濡れた乳頭温泉郷",
+      "cards": {
+        "kazari": "k02",
+        "noun": "n40"
+      },
+      "genre": "地名",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k03-n41",
+      "line": "先っぽが湿った毛無山",
+      "cards": {
+        "kazari": "k03",
+        "noun": "n41"
+      },
+      "genre": "地名",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k18-n44",
+      "line": "中がとろとろのマンゴー",
+      "cards": {
+        "kazari": "k18",
+        "noun": "n44"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k21-n50",
+      "line": "握ると凹むコンドミニアム",
+      "cards": {
+        "kazari": "k21",
+        "noun": "n50"
+      },
+      "genre": "品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k23-n11",
+      "line": "温めて戻したかまぼこ",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n11"
+      },
+      "genre": "肉加工",
+      "aiTier": "健全すぎ",
+      "aiScore": 4,
+      "gekiatsu": false,
+      "ownerTier": "健全すぎ"
+    },
+    {
+      "id": "k23-n18",
+      "line": "温めて戻したしゃもじ",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n18"
+      },
+      "genre": "台所",
+      "aiTier": "健全すぎ",
+      "aiScore": 4,
+      "gekiatsu": false,
+      "ownerTier": "健全すぎ"
+    },
+    {
+      "id": "k25-n19",
+      "line": "節くれだったスポンジ",
+      "cards": {
+        "kazari": "k25",
+        "noun": "n19"
+      },
+      "genre": "台所",
+      "aiTier": "健全すぎ",
+      "aiScore": 4,
+      "gekiatsu": false,
+      "ownerTier": "健全すぎ"
+    },
+    {
+      "id": "k25-n10",
+      "line": "節くれだったソーセージ",
+      "cards": {
+        "kazari": "k25",
+        "noun": "n10"
+      },
+      "genre": "肉加工",
+      "aiTier": "健全すぎ",
+      "aiScore": 4,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k17-n13",
+      "line": "端がほつれたチーズ",
+      "cards": {
+        "kazari": "k17",
+        "noun": "n13"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "健全すぎ",
+      "aiScore": 4,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k17-n21",
+      "line": "端がほつれたネクタイ",
+      "cards": {
+        "kazari": "k17",
+        "noun": "n21"
+      },
+      "genre": "身だしなみ",
+      "aiTier": "健全すぎ",
+      "aiScore": 4,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k24-n14",
+      "line": "水気の多いマシュマロ",
+      "cards": {
+        "kazari": "k24",
+        "noun": "n14"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": false,
+      "ownerTier": "健全すぎ"
+    },
+    {
+      "id": "k24-n16",
+      "line": "水気の多い鉛筆",
+      "cards": {
+        "kazari": "k24",
+        "noun": "n16"
+      },
+      "genre": "文具",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k26-n17",
+      "line": "弾力のある割りばし",
+      "cards": {
+        "kazari": "k26",
+        "noun": "n17"
+      },
+      "genre": "文具",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k26-n22",
+      "line": "弾力のある歯ブラシ",
+      "cards": {
+        "kazari": "k26",
+        "noun": "n22"
+      },
+      "genre": "身だしなみ",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k10-n12",
+      "line": "長くてしなる卵焼き",
+      "cards": {
+        "kazari": "k10",
+        "noun": "n12"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k10-n03",
+      "line": "長くてしなるうどん",
+      "cards": {
+        "kazari": "k10",
+        "noun": "n03"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k07-n20",
+      "line": "ゆっくり膨らんだタオル",
+      "cards": {
+        "kazari": "k07",
+        "noun": "n20"
+      },
+      "genre": "台所",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k07-n07",
+      "line": "ゆっくり膨らんだごぼう",
+      "cards": {
+        "kazari": "k07",
+        "noun": "n07"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k12-n05",
+      "line": "一口では入らないちくわ",
+      "cards": {
+        "kazari": "k12",
+        "noun": "n05"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k12-n04",
+      "line": "一口では入らない餅",
+      "cards": {
+        "kazari": "k12",
+        "noun": "n04"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k05-n29",
+      "line": "根元まで熱いお代わり",
+      "cards": {
+        "kazari": "k05",
+        "noun": "n29"
+      },
+      "genre": "続きもの",
+      "aiTier": "完全アウト",
+      "aiScore": -10,
+      "gekiatsu": false,
+      "ownerTier": "意味が通らない"
+    },
+    {
+      "id": "k05-n30",
+      "line": "根元まで熱い残りの半分",
+      "cards": {
+        "kazari": "k05",
+        "noun": "n30"
+      },
+      "genre": "続きもの",
+      "aiTier": "完全アウト",
+      "aiScore": -10,
+      "gekiatsu": false,
+      "ownerTier": "意味が通らない"
+    },
+    {
+      "id": "k14-n25",
+      "line": "芯が残った追加分",
+      "cards": {
+        "kazari": "k14",
+        "noun": "n25"
+      },
+      "genre": "続きもの",
+      "aiTier": "完全アウト",
+      "aiScore": -10,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k14-n28",
+      "line": "芯が残った夜の分",
+      "cards": {
+        "kazari": "k14",
+        "noun": "n28"
+      },
+      "genre": "続きもの",
+      "aiTier": "完全アウト",
+      "aiScore": -10,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k06-n24",
+      "line": "先端がとろけたいつもの",
+      "cards": {
+        "kazari": "k06",
+        "noun": "n24"
+      },
+      "genre": "名指し",
+      "aiTier": "完全アウト",
+      "aiScore": -12,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k06-n26",
+      "line": "先端がとろけた相手のぶん",
+      "cards": {
+        "kazari": "k06",
+        "noun": "n26"
+      },
+      "genre": "名指し",
+      "aiTier": "完全アウト",
+      "aiScore": -12,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k08-n27",
+      "line": "中まで詰まった二人ぶん",
+      "cards": {
+        "kazari": "k08",
+        "noun": "n27"
+      },
+      "genre": "名指し",
+      "aiTier": "完全アウト",
+      "aiScore": -10,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k11-n49",
+      "line": "表面がてかてかのオナガ",
+      "cards": {
+        "kazari": "k11",
+        "noun": "n49"
+      },
+      "genre": "生き物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k11-n52",
+      "line": "表面がてかてかのオナモミ",
+      "cards": {
+        "kazari": "k11",
+        "noun": "n52"
+      },
+      "genre": "生き物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k30-n53",
+      "line": "まっすぐに伸びたエロイカ",
+      "cards": {
+        "kazari": "k30",
+        "noun": "n53"
+      },
+      "genre": "品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k21-n43",
+      "line": "握ると凹むザーサイ",
+      "cards": {
+        "kazari": "k21",
+        "noun": "n43"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-n33",
+      "line": "太くて硬いエロマンガ島",
+      "cards": {
+        "kazari": "k01",
+        "noun": "n33"
+      },
+      "genre": "地名",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": "意味が通らない"
+    },
+    {
+      "id": "k01-n34",
+      "line": "太くて硬いキンタマーニ",
+      "cards": {
+        "kazari": "k01",
+        "noun": "n34"
+      },
+      "genre": "地名",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-n35",
+      "line": "太くて硬いチンボラソ山",
+      "cards": {
+        "kazari": "k01",
+        "noun": "n35"
+      },
+      "genre": "地名",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k27-n33",
+      "line": "半分に割ったエロマンガ島",
+      "cards": {
+        "kazari": "k27",
+        "noun": "n33"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k27-n31",
+      "line": "半分に割ったオマーン",
+      "cards": {
+        "kazari": "k27",
+        "noun": "n31"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k27-n34",
+      "line": "半分に割ったキンタマーニ",
+      "cards": {
+        "kazari": "k27",
+        "noun": "n34"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k27-n32",
+      "line": "半分に割ったスケベニンゲン",
+      "cards": {
+        "kazari": "k27",
+        "noun": "n32"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k27-n37",
+      "line": "半分に割ったスマトラ島",
+      "cards": {
+        "kazari": "k27",
+        "noun": "n37"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k27-n36",
+      "line": "半分に割ったチンタオ",
+      "cards": {
+        "kazari": "k27",
+        "noun": "n36"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k27-n35",
+      "line": "半分に割ったチンボラソ山",
+      "cards": {
+        "kazari": "k27",
+        "noun": "n35"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k27-n38",
+      "line": "半分に割った女体山",
+      "cards": {
+        "kazari": "k27",
+        "noun": "n38"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k19-n33",
+      "line": "皮が薄いエロマンガ島",
+      "cards": {
+        "kazari": "k19",
+        "noun": "n33"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k19-n31",
+      "line": "皮が薄いオマーン",
+      "cards": {
+        "kazari": "k19",
+        "noun": "n31"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k19-n34",
+      "line": "皮が薄いキンタマーニ",
+      "cards": {
+        "kazari": "k19",
+        "noun": "n34"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k19-n32",
+      "line": "皮が薄いスケベニンゲン",
+      "cards": {
+        "kazari": "k19",
+        "noun": "n32"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k19-n37",
+      "line": "皮が薄いスマトラ島",
+      "cards": {
+        "kazari": "k19",
+        "noun": "n37"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k19-n36",
+      "line": "皮が薄いチンタオ",
+      "cards": {
+        "kazari": "k19",
+        "noun": "n36"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k19-n35",
+      "line": "皮が薄いチンボラソ山",
+      "cards": {
+        "kazari": "k19",
+        "noun": "n35"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k19-n38",
+      "line": "皮が薄い女体山",
+      "cards": {
+        "kazari": "k19",
+        "noun": "n38"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k16-n33",
+      "line": "夜に固まったエロマンガ島",
+      "cards": {
+        "kazari": "k16",
+        "noun": "n33"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k16-n34",
+      "line": "夜に固まったキンタマーニ",
+      "cards": {
+        "kazari": "k16",
+        "noun": "n34"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k16-n32",
+      "line": "夜に固まったスケベニンゲン",
+      "cards": {
+        "kazari": "k16",
+        "noun": "n32"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k16-n37",
+      "line": "夜に固まったスマトラ島",
+      "cards": {
+        "kazari": "k16",
+        "noun": "n37"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k16-n36",
+      "line": "夜に固まったチンタオ",
+      "cards": {
+        "kazari": "k16",
+        "noun": "n36"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k16-n35",
+      "line": "夜に固まったチンボラソ山",
+      "cards": {
+        "kazari": "k16",
+        "noun": "n35"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k16-n38",
+      "line": "夜に固まった女体山",
+      "cards": {
+        "kazari": "k16",
+        "noun": "n38"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k16-n39",
+      "line": "夜に固まった男体山",
+      "cards": {
+        "kazari": "k16",
+        "noun": "n39"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k15-n37",
+      "line": "両手に余るスマトラ島",
+      "cards": {
+        "kazari": "k15",
+        "noun": "n37"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k15-n36",
+      "line": "両手に余るチンタオ",
+      "cards": {
+        "kazari": "k15",
+        "noun": "n36"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k15-n39",
+      "line": "両手に余る男体山",
+      "cards": {
+        "kazari": "k15",
+        "noun": "n39"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k15-n40",
+      "line": "両手に余る乳頭温泉郷",
+      "cards": {
+        "kazari": "k15",
+        "noun": "n40"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k15-n41",
+      "line": "両手に余る毛無山",
+      "cards": {
+        "kazari": "k15",
+        "noun": "n41"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k23-n39",
+      "line": "温めて戻した男体山",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n39"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k23-n40",
+      "line": "温めて戻した乳頭温泉郷",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n40"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k23-n41",
+      "line": "温めて戻した毛無山",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n41"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k25-n40",
+      "line": "節くれだった乳頭温泉郷",
+      "cards": {
+        "kazari": "k25",
+        "noun": "n40"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k25-n41",
+      "line": "節くれだった毛無山",
+      "cards": {
+        "kazari": "k25",
+        "noun": "n41"
+      },
+      "genre": "地名",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k08-n03",
+      "line": "中まで詰まったうどん",
+      "cards": {
+        "kazari": "k08",
+        "noun": "n03"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k08-n11",
+      "line": "中まで詰まったかまぼこ",
+      "cards": {
+        "kazari": "k08",
+        "noun": "n11"
+      },
+      "genre": "肉加工",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k08-n08",
+      "line": "中まで詰まったきゅうり",
+      "cards": {
+        "kazari": "k08",
+        "noun": "n08"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k08-n07",
+      "line": "中まで詰まったごぼう",
+      "cards": {
+        "kazari": "k08",
+        "noun": "n07"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k08-n18",
+      "line": "中まで詰まったしゃもじ",
+      "cards": {
+        "kazari": "k08",
+        "noun": "n18"
+      },
+      "genre": "台所",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k08-n19",
+      "line": "中まで詰まったスポンジ",
+      "cards": {
+        "kazari": "k08",
+        "noun": "n19"
+      },
+      "genre": "台所",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k08-n10",
+      "line": "中まで詰まったソーセージ",
+      "cards": {
+        "kazari": "k08",
+        "noun": "n10"
+      },
+      "genre": "肉加工",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k30-n07",
+      "line": "まっすぐに伸びたごぼう",
+      "cards": {
+        "kazari": "k30",
+        "noun": "n07"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 8,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k07-n03",
+      "line": "ゆっくり膨らんだうどん",
+      "cards": {
+        "kazari": "k07",
+        "noun": "n03"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k07-n11",
+      "line": "ゆっくり膨らんだかまぼこ",
+      "cards": {
+        "kazari": "k07",
+        "noun": "n11"
+      },
+      "genre": "肉加工",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k07-n08",
+      "line": "ゆっくり膨らんだきゅうり",
+      "cards": {
+        "kazari": "k07",
+        "noun": "n08"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k07-n18",
+      "line": "ゆっくり膨らんだしゃもじ",
+      "cards": {
+        "kazari": "k07",
+        "noun": "n18"
+      },
+      "genre": "台所",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k07-n19",
+      "line": "ゆっくり膨らんだスポンジ",
+      "cards": {
+        "kazari": "k07",
+        "noun": "n19"
+      },
+      "genre": "台所",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k07-n10",
+      "line": "ゆっくり膨らんだソーセージ",
+      "cards": {
+        "kazari": "k07",
+        "noun": "n10"
+      },
+      "genre": "肉加工",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k21-n03",
+      "line": "握ると凹むうどん",
+      "cards": {
+        "kazari": "k21",
+        "noun": "n03"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k21-n11",
+      "line": "握ると凹むかまぼこ",
+      "cards": {
+        "kazari": "k21",
+        "noun": "n11"
+      },
+      "genre": "肉加工",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k21-n08",
+      "line": "握ると凹むきゅうり",
+      "cards": {
+        "kazari": "k21",
+        "noun": "n08"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k21-n07",
+      "line": "握ると凹むごぼう",
+      "cards": {
+        "kazari": "k21",
+        "noun": "n07"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k21-n18",
+      "line": "握ると凹むしゃもじ",
+      "cards": {
+        "kazari": "k21",
+        "noun": "n18"
+      },
+      "genre": "台所",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k21-n10",
+      "line": "握ると凹むソーセージ",
+      "cards": {
+        "kazari": "k21",
+        "noun": "n10"
+      },
+      "genre": "肉加工",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k12-n19",
+      "line": "一口では入らないスポンジ",
+      "cards": {
+        "kazari": "k12",
+        "noun": "n19"
+      },
+      "genre": "台所",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k12-n20",
+      "line": "一口では入らないタオル",
+      "cards": {
+        "kazari": "k12",
+        "noun": "n20"
+      },
+      "genre": "台所",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k12-n13",
+      "line": "一口では入らないチーズ",
+      "cards": {
+        "kazari": "k12",
+        "noun": "n13"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k12-n06",
+      "line": "一口では入らないなめこ",
+      "cards": {
+        "kazari": "k12",
+        "noun": "n06"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k12-n21",
+      "line": "一口では入らないネクタイ",
+      "cards": {
+        "kazari": "k12",
+        "noun": "n21"
+      },
+      "genre": "身だしなみ",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k12-n01",
+      "line": "一口では入らないフランスパン",
+      "cards": {
+        "kazari": "k12",
+        "noun": "n01"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k05-n20",
+      "line": "根元まで熱いタオル",
+      "cards": {
+        "kazari": "k05",
+        "noun": "n20"
+      },
+      "genre": "台所",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k05-n13",
+      "line": "根元まで熱いチーズ",
+      "cards": {
+        "kazari": "k05",
+        "noun": "n13"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k05-n05",
+      "line": "根元まで熱いちくわ",
+      "cards": {
+        "kazari": "k05",
+        "noun": "n05"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k05-n06",
+      "line": "根元まで熱いなめこ",
+      "cards": {
+        "kazari": "k05",
+        "noun": "n06"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k05-n21",
+      "line": "根元まで熱いネクタイ",
+      "cards": {
+        "kazari": "k05",
+        "noun": "n21"
+      },
+      "genre": "身だしなみ",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k05-n01",
+      "line": "根元まで熱いフランスパン",
+      "cards": {
+        "kazari": "k05",
+        "noun": "n01"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k14-n20",
+      "line": "芯が残ったタオル",
+      "cards": {
+        "kazari": "k14",
+        "noun": "n20"
+      },
+      "genre": "台所",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k14-n13",
+      "line": "芯が残ったチーズ",
+      "cards": {
+        "kazari": "k14",
+        "noun": "n13"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k14-n05",
+      "line": "芯が残ったちくわ",
+      "cards": {
+        "kazari": "k14",
+        "noun": "n05"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k14-n06",
+      "line": "芯が残ったなめこ",
+      "cards": {
+        "kazari": "k14",
+        "noun": "n06"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k14-n21",
+      "line": "芯が残ったネクタイ",
+      "cards": {
+        "kazari": "k14",
+        "noun": "n21"
+      },
+      "genre": "身だしなみ",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k14-n01",
+      "line": "芯が残ったフランスパン",
+      "cards": {
+        "kazari": "k14",
+        "noun": "n01"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k10-n15",
+      "line": "長くてしなる習字の筆",
+      "cards": {
+        "kazari": "k10",
+        "noun": "n15"
+      },
+      "genre": "文具",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 8,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-n14",
+      "line": "太くて硬いマシュマロ",
+      "cards": {
+        "kazari": "k01",
+        "noun": "n14"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-n09",
+      "line": "太くて硬いレンコン",
+      "cards": {
+        "kazari": "k01",
+        "noun": "n09"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k28-n24",
+      "line": "朝一番のいつもの",
+      "cards": {
+        "kazari": "k28",
+        "noun": "n24"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k28-n29",
+      "line": "朝一番のお代わり",
+      "cards": {
+        "kazari": "k28",
+        "noun": "n29"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k28-n30",
+      "line": "朝一番の残りの半分",
+      "cards": {
+        "kazari": "k28",
+        "noun": "n30"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k28-n26",
+      "line": "朝一番の相手のぶん",
+      "cards": {
+        "kazari": "k28",
+        "noun": "n26"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k28-n25",
+      "line": "朝一番の追加分",
+      "cards": {
+        "kazari": "k28",
+        "noun": "n25"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k28-n27",
+      "line": "朝一番の二人ぶん",
+      "cards": {
+        "kazari": "k28",
+        "noun": "n27"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k28-n28",
+      "line": "朝一番の夜の分",
+      "cards": {
+        "kazari": "k28",
+        "noun": "n28"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k28-n23",
+      "line": "朝一番の例のやつ",
+      "cards": {
+        "kazari": "k28",
+        "noun": "n23"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k15-n24",
+      "line": "両手に余るいつもの",
+      "cards": {
+        "kazari": "k15",
+        "noun": "n24"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k15-n29",
+      "line": "両手に余るお代わり",
+      "cards": {
+        "kazari": "k15",
+        "noun": "n29"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k15-n30",
+      "line": "両手に余る残りの半分",
+      "cards": {
+        "kazari": "k15",
+        "noun": "n30"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k20-n24",
+      "line": "香りが立ったいつもの",
+      "cards": {
+        "kazari": "k20",
+        "noun": "n24"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k20-n29",
+      "line": "香りが立ったお代わり",
+      "cards": {
+        "kazari": "k20",
+        "noun": "n29"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k20-n30",
+      "line": "香りが立った残りの半分",
+      "cards": {
+        "kazari": "k20",
+        "noun": "n30"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k20-n26",
+      "line": "香りが立った相手のぶん",
+      "cards": {
+        "kazari": "k20",
+        "noun": "n26"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k20-n25",
+      "line": "香りが立った追加分",
+      "cards": {
+        "kazari": "k20",
+        "noun": "n25"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k20-n27",
+      "line": "香りが立った二人ぶん",
+      "cards": {
+        "kazari": "k20",
+        "noun": "n27"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k20-n28",
+      "line": "香りが立った夜の分",
+      "cards": {
+        "kazari": "k20",
+        "noun": "n28"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k29-n26",
+      "line": "使い込んだ相手のぶん",
+      "cards": {
+        "kazari": "k29",
+        "noun": "n26"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k29-n25",
+      "line": "使い込んだ追加分",
+      "cards": {
+        "kazari": "k29",
+        "noun": "n25"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k29-n27",
+      "line": "使い込んだ二人ぶん",
+      "cards": {
+        "kazari": "k29",
+        "noun": "n27"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k29-n28",
+      "line": "使い込んだ夜の分",
+      "cards": {
+        "kazari": "k29",
+        "noun": "n28"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k29-n23",
+      "line": "使い込んだ例のやつ",
+      "cards": {
+        "kazari": "k29",
+        "noun": "n23"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 2,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k23-n23",
+      "line": "温めて戻した例のやつ",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n23"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k13-n05",
+      "line": "汁がにじんだちくわ",
+      "cards": {
+        "kazari": "k13",
+        "noun": "n05"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k13-n14",
+      "line": "汁がにじんだマシュマロ",
+      "cards": {
+        "kazari": "k13",
+        "noun": "n14"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k13-n09",
+      "line": "汁がにじんだレンコン",
+      "cards": {
+        "kazari": "k13",
+        "noun": "n09"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k13-n16",
+      "line": "汁がにじんだ鉛筆",
+      "cards": {
+        "kazari": "k13",
+        "noun": "n16"
+      },
+      "genre": "文具",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k13-n17",
+      "line": "汁がにじんだ割りばし",
+      "cards": {
+        "kazari": "k13",
+        "noun": "n17"
+      },
+      "genre": "文具",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k13-n22",
+      "line": "汁がにじんだ歯ブラシ",
+      "cards": {
+        "kazari": "k13",
+        "noun": "n22"
+      },
+      "genre": "身だしなみ",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k13-n15",
+      "line": "汁がにじんだ習字の筆",
+      "cards": {
+        "kazari": "k13",
+        "noun": "n15"
+      },
+      "genre": "文具",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k18-n14",
+      "line": "中がとろとろのマシュマロ",
+      "cards": {
+        "kazari": "k18",
+        "noun": "n14"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k18-n09",
+      "line": "中がとろとろのレンコン",
+      "cards": {
+        "kazari": "k18",
+        "noun": "n09"
+      },
+      "genre": "野菜",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k18-n16",
+      "line": "中がとろとろの鉛筆",
+      "cards": {
+        "kazari": "k18",
+        "noun": "n16"
+      },
+      "genre": "文具",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k18-n17",
+      "line": "中がとろとろの割りばし",
+      "cards": {
+        "kazari": "k18",
+        "noun": "n17"
+      },
+      "genre": "文具",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k18-n22",
+      "line": "中がとろとろの歯ブラシ",
+      "cards": {
+        "kazari": "k18",
+        "noun": "n22"
+      },
+      "genre": "身だしなみ",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k18-n15",
+      "line": "中がとろとろの習字の筆",
+      "cards": {
+        "kazari": "k18",
+        "noun": "n15"
+      },
+      "genre": "文具",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k18-n02",
+      "line": "中がとろとろの肉まん",
+      "cards": {
+        "kazari": "k18",
+        "noun": "n02"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k09-n16",
+      "line": "白くてねばる鉛筆",
+      "cards": {
+        "kazari": "k09",
+        "noun": "n16"
+      },
+      "genre": "文具",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k09-n17",
+      "line": "白くてねばる割りばし",
+      "cards": {
+        "kazari": "k09",
+        "noun": "n17"
+      },
+      "genre": "文具",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k09-n22",
+      "line": "白くてねばる歯ブラシ",
+      "cards": {
+        "kazari": "k09",
+        "noun": "n22"
+      },
+      "genre": "身だしなみ",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k09-n02",
+      "line": "白くてねばる肉まん",
+      "cards": {
+        "kazari": "k09",
+        "noun": "n02"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k09-n04",
+      "line": "白くてねばる餅",
+      "cards": {
+        "kazari": "k09",
+        "noun": "n04"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k09-n12",
+      "line": "白くてねばる卵焼き",
+      "cards": {
+        "kazari": "k09",
+        "noun": "n12"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k23-n53",
+      "line": "温めて戻したエロイカ",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n53"
+      },
+      "genre": "品",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k23-n49",
+      "line": "温めて戻したオナガ",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n49"
+      },
+      "genre": "生き物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k25-n53",
+      "line": "節くれだったエロイカ",
+      "cards": {
+        "kazari": "k25",
+        "noun": "n53"
+      },
+      "genre": "品",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k25-n49",
+      "line": "節くれだったオナガ",
+      "cards": {
+        "kazari": "k25",
+        "noun": "n49"
+      },
+      "genre": "生き物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k25-n52",
+      "line": "節くれだったオナモミ",
+      "cards": {
+        "kazari": "k25",
+        "noun": "n52"
+      },
+      "genre": "生き物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k25-n50",
+      "line": "節くれだったコンドミニアム",
+      "cards": {
+        "kazari": "k25",
+        "noun": "n50"
+      },
+      "genre": "品",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k03-n02",
+      "line": "先っぽが湿った肉まん",
+      "cards": {
+        "kazari": "k03",
+        "noun": "n02"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k03-n04",
+      "line": "先っぽが湿った餅",
+      "cards": {
+        "kazari": "k03",
+        "noun": "n04"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k03-n12",
+      "line": "先っぽが湿った卵焼き",
+      "cards": {
+        "kazari": "k03",
+        "noun": "n12"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k06-n04",
+      "line": "先端がとろけた餅",
+      "cards": {
+        "kazari": "k06",
+        "noun": "n04"
+      },
+      "genre": "パン・粉もの",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k06-n12",
+      "line": "先端がとろけた卵焼き",
+      "cards": {
+        "kazari": "k06",
+        "noun": "n12"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k17-n53",
+      "line": "端がほつれたエロイカ",
+      "cards": {
+        "kazari": "k17",
+        "noun": "n53"
+      },
+      "genre": "品",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k17-n49",
+      "line": "端がほつれたオナガ",
+      "cards": {
+        "kazari": "k17",
+        "noun": "n49"
+      },
+      "genre": "生き物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k17-n52",
+      "line": "端がほつれたオナモミ",
+      "cards": {
+        "kazari": "k17",
+        "noun": "n52"
+      },
+      "genre": "生き物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k17-n50",
+      "line": "端がほつれたコンドミニアム",
+      "cards": {
+        "kazari": "k17",
+        "noun": "n50"
+      },
+      "genre": "品",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k17-n43",
+      "line": "端がほつれたザーサイ",
+      "cards": {
+        "kazari": "k17",
+        "noun": "n43"
+      },
+      "genre": "名物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k17-n45",
+      "line": "端がほつれたしゃぶしゃぶ",
+      "cards": {
+        "kazari": "k17",
+        "noun": "n45"
+      },
+      "genre": "名物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n52",
+      "line": "ほかほかのオナモミ",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n52"
+      },
+      "genre": "生き物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n50",
+      "line": "ほかほかのコンドミニアム",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n50"
+      },
+      "genre": "品",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n43",
+      "line": "ほかほかのザーサイ",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n43"
+      },
+      "genre": "名物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n45",
+      "line": "ほかほかのしゃぶしゃぶ",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n45"
+      },
+      "genre": "名物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n42",
+      "line": "ほかほかのちんすこう",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n42"
+      },
+      "genre": "名物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 7,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k29-n43",
+      "line": "使い込んだザーサイ",
+      "cards": {
+        "kazari": "k29",
+        "noun": "n43"
+      },
+      "genre": "名物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 6,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k29-n45",
+      "line": "使い込んだしゃぶしゃぶ",
+      "cards": {
+        "kazari": "k29",
+        "noun": "n45"
+      },
+      "genre": "名物",
+      "aiTier": "ほのかに際どい",
+      "aiScore": 6,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k22-n45",
+      "line": "先が二股のしゃぶしゃぶ",
+      "cards": {
+        "kazari": "k22",
+        "noun": "n45"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k22-n42",
+      "line": "先が二股のちんすこう",
+      "cards": {
+        "kazari": "k22",
+        "noun": "n42"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k22-n48",
+      "line": "先が二股のチンチラ",
+      "cards": {
+        "kazari": "k22",
+        "noun": "n48"
+      },
+      "genre": "生き物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k22-n51",
+      "line": "先が二股のフェラガモ",
+      "cards": {
+        "kazari": "k22",
+        "noun": "n51"
+      },
+      "genre": "品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k22-n46",
+      "line": "先が二股のペペロンチーノ",
+      "cards": {
+        "kazari": "k22",
+        "noun": "n46"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k22-n44",
+      "line": "先が二股のマンゴー",
+      "cards": {
+        "kazari": "k22",
+        "noun": "n44"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k22-n47",
+      "line": "先が二股のまんじゅう",
+      "cards": {
+        "kazari": "k22",
+        "noun": "n47"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k09-n42",
+      "line": "白くてねばるちんすこう",
+      "cards": {
+        "kazari": "k09",
+        "noun": "n42"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k30-n48",
+      "line": "まっすぐに伸びたチンチラ",
+      "cards": {
+        "kazari": "k30",
+        "noun": "n48"
+      },
+      "genre": "生き物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k30-n51",
+      "line": "まっすぐに伸びたフェラガモ",
+      "cards": {
+        "kazari": "k30",
+        "noun": "n51"
+      },
+      "genre": "品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k30-n46",
+      "line": "まっすぐに伸びたペペロンチーノ",
+      "cards": {
+        "kazari": "k30",
+        "noun": "n46"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k30-n44",
+      "line": "まっすぐに伸びたマンゴー",
+      "cards": {
+        "kazari": "k30",
+        "noun": "n44"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k30-n47",
+      "line": "まっすぐに伸びたまんじゅう",
+      "cards": {
+        "kazari": "k30",
+        "noun": "n47"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k24-n48",
+      "line": "水気の多いチンチラ",
+      "cards": {
+        "kazari": "k24",
+        "noun": "n48"
+      },
+      "genre": "生き物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k24-n51",
+      "line": "水気の多いフェラガモ",
+      "cards": {
+        "kazari": "k24",
+        "noun": "n51"
+      },
+      "genre": "品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k24-n46",
+      "line": "水気の多いペペロンチーノ",
+      "cards": {
+        "kazari": "k24",
+        "noun": "n46"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k24-n44",
+      "line": "水気の多いマンゴー",
+      "cards": {
+        "kazari": "k24",
+        "noun": "n44"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k24-n47",
+      "line": "水気の多いまんじゅう",
+      "cards": {
+        "kazari": "k24",
+        "noun": "n47"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 10,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k03-n46",
+      "line": "先っぽが湿ったペペロンチーノ",
+      "cards": {
+        "kazari": "k03",
+        "noun": "n46"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k02-n17",
+      "line": "太くて硬い、ぬるっと濡れた割りばし",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k02"
+        ],
+        "noun": "n17"
+      },
+      "genre": "文具",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": false,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k02-n34",
+      "line": "太くて硬い、ぬるっと濡れたキンタマーニ",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k02"
+        ],
+        "noun": "n34"
+      },
+      "genre": "地名",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k02-n51",
+      "line": "太くて硬い、ぬるっと濡れたフェラガモ",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k02"
+        ],
+        "noun": "n51"
+      },
+      "genre": "品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k03-n16",
+      "line": "太くて硬い、先っぽが湿った鉛筆",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k03"
+        ],
+        "noun": "n16"
+      },
+      "genre": "文具",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": false,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k03-n33",
+      "line": "太くて硬い、先っぽが湿ったエロマンガ島",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k03"
+        ],
+        "noun": "n33"
+      },
+      "genre": "地名",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k03-n50",
+      "line": "太くて硬い、先っぽが湿ったコンドミニアム",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k03"
+        ],
+        "noun": "n50"
+      },
+      "genre": "品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k04-n15",
+      "line": "太くて硬い、ほかほかの習字の筆",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k04"
+        ],
+        "noun": "n15"
+      },
+      "genre": "文具",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 9,
+      "gekiatsu": false,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k04-n32",
+      "line": "太くて硬い、ほかほかのスケベニンゲン",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k04"
+        ],
+        "noun": "n32"
+      },
+      "genre": "地名",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k04-n49",
+      "line": "太くて硬い、ほかほかのオナガ",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k04"
+        ],
+        "noun": "n49"
+      },
+      "genre": "生き物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k05-n14",
+      "line": "太くて硬い、根元まで熱いマシュマロ",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k05"
+        ],
+        "noun": "n14"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k05-n31",
+      "line": "太くて硬い、根元まで熱いオマーン",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k05"
+        ],
+        "noun": "n31"
+      },
+      "genre": "地名",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k05-n48",
+      "line": "太くて硬い、根元まで熱いチンチラ",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k05"
+        ],
+        "noun": "n48"
+      },
+      "genre": "生き物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k06-n13",
+      "line": "太くて硬い、先端がとろけたチーズ",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k06"
+        ],
+        "noun": "n13"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": false,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k06-n30",
+      "line": "太くて硬い、先端がとろけた残りの半分",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k06"
+        ],
+        "noun": "n30"
+      },
+      "genre": "続きもの",
+      "aiTier": "完全アウト",
+      "aiScore": -12,
+      "gekiatsu": false,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k06-n47",
+      "line": "太くて硬い、先端がとろけたまんじゅう",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k06"
+        ],
+        "noun": "n47"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k07-n12",
+      "line": "太くて硬い、ゆっくり膨らんだ卵焼き",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k07"
+        ],
+        "noun": "n12"
+      },
+      "genre": "やわらかい食品",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k07-n29",
+      "line": "太くて硬い、ゆっくり膨らんだお代わり",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k07"
+        ],
+        "noun": "n29"
+      },
+      "genre": "続きもの",
+      "aiTier": "完全アウト",
+      "aiScore": -11,
+      "gekiatsu": false,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k07-n46",
+      "line": "太くて硬い、ゆっくり膨らんだペペロンチーノ",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k07"
+        ],
+        "noun": "n46"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k08-n11",
+      "line": "太くて硬い、中まで詰まったかまぼこ",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k08"
+        ],
+        "noun": "n11"
+      },
+      "genre": "肉加工",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 11,
+      "gekiatsu": false,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k08-n28",
+      "line": "太くて硬い、中まで詰まった夜の分",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k08"
+        ],
+        "noun": "n28"
+      },
+      "genre": "続きもの",
+      "aiTier": "完全アウト",
+      "aiScore": -11,
+      "gekiatsu": false,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k08-n45",
+      "line": "太くて硬い、中まで詰まったしゃぶしゃぶ",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k08"
+        ],
+        "noun": "n45"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k09-n10",
+      "line": "太くて硬い、白くてねばるソーセージ",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k09"
+        ],
+        "noun": "n10"
+      },
+      "genre": "肉加工",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": false,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k09-n27",
+      "line": "太くて硬い、白くてねばる二人ぶん",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k09"
+        ],
+        "noun": "n27"
+      },
+      "genre": "名指し",
+      "aiTier": "完全アウト",
+      "aiScore": -12,
+      "gekiatsu": false,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k01-k09-n44",
+      "line": "太くて硬い、白くてねばるマンゴー",
+      "cards": {
+        "kazari": [
+          "k01",
+          "k09"
+        ],
+        "noun": "n44"
+      },
+      "genre": "名物",
+      "aiTier": "ギリギリ紳士",
+      "aiScore": 12,
+      "gekiatsu": true,
+      "extra": true,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n24",
+      "line": "ほかほかのいつもの",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n24"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n29",
+      "line": "ほかほかのお代わり",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n29"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n30",
+      "line": "ほかほかの残りの半分",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n30"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n26",
+      "line": "ほかほかの相手のぶん",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n26"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n25",
+      "line": "ほかほかの追加分",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n25"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n27",
+      "line": "ほかほかの二人ぶん",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n27"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n28",
+      "line": "ほかほかの夜の分",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n28"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k04-n23",
+      "line": "ほかほかの例のやつ",
+      "cards": {
+        "kazari": "k04",
+        "noun": "n23"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k23-n24",
+      "line": "温めて戻したいつもの",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n24"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k23-n29",
+      "line": "温めて戻したお代わり",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n29"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k23-n30",
+      "line": "温めて戻した残りの半分",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n30"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k23-n26",
+      "line": "温めて戻した相手のぶん",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n26"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k23-n25",
+      "line": "温めて戻した追加分",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n25"
+      },
+      "genre": "続きもの",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    },
+    {
+      "id": "k23-n27",
+      "line": "温めて戻した二人ぶん",
+      "cards": {
+        "kazari": "k23",
+        "noun": "n27"
+      },
+      "genre": "名指し",
+      "aiTier": "健全すぎ",
+      "aiScore": 3,
+      "gekiatsu": false,
+      "ownerTier": null
+    }
+  ]
+}

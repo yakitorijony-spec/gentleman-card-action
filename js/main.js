@@ -1,0 +1,576 @@
+import { normalizeCards } from "./cards.js";
+import { cpuAct, cpuFlushDecision } from "./cpu.js";
+import {
+  RULES,
+  beginResolution,
+  bothLocked,
+  buildLine,
+  createGame,
+  finishRound,
+  lockIn,
+  playPeek,
+  playShuffle,
+  respondFlush,
+} from "./engine.js";
+
+const app = document.querySelector("#app");
+const TIER_CLASS = {
+  健全すぎ: "safe",
+  ほのかに際どい: "mild",
+  ギリギリ紳士: "edge",
+  完全アウト: "out",
+  意味不明: "dud",
+};
+
+let cards = null;
+let scores = null;
+let synergy = null;
+let magic = null;
+let magicName = {};
+let tsukkomi = { buckets: {} };
+let state = null;
+let screen = "title";
+let pick = blankPick();
+let lastConfig = null;
+
+function blankPick() {
+  return { kazari: [], noun: null, boost: false, extra: false };
+}
+
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, (ch) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
+  );
+}
+
+function formatScore(score) {
+  return score < 0 ? `−${Math.abs(score)}` : String(score);
+}
+
+app.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-action]");
+  if (!button || button.disabled) return;
+  const action = button.dataset.action;
+  if (action === "start") start(button.dataset.mode);
+  else if (action === "open") {
+    screen = "build";
+    render();
+  } else if (action === "kazari") toggleKazari(Number(button.dataset.index));
+  else if (action === "noun") {
+    pick.noun = pick.noun === Number(button.dataset.index) ? null : Number(button.dataset.index);
+    render();
+  } else if (action === "immediate") useImmediate(button.dataset.id);
+  else if (action === "toggle-magic") {
+    pick[button.dataset.id] = !pick[button.dataset.id];
+    if (!pick.extra && pick.kazari.length > 1) pick.kazari = pick.kazari.slice(0, 1);
+    render();
+  } else if (action === "confirm") confirm();
+  else if (action === "dismiss-peek") {
+    state.notice = null;
+    render();
+  } else if (action === "to-reveal") {
+    screen = "reveal";
+    render();
+  } else if (action === "after-reveal") afterReveal();
+  else if (action === "flush-pass") {
+    screen = "flush";
+    render();
+  } else if (action === "flush-yes") answerFlush(true);
+  else if (action === "flush-no") answerFlush(false);
+  else if (action === "again") beginMatch();
+  else if (action === "title") {
+    state = null;
+    screen = "title";
+    render();
+  } else if (action === "train") openTrain();
+  else if (action === "label") chooseLabel(button.dataset.tier);
+  else if (action === "train-undo") undoLabel();
+  else if (action === "train-export") exportLabels();
+});
+
+const TRAIN_STORE = "gca-judge-training-v1";
+const TRAIN_LABELS = ["健全すぎ", "ほのかに際どい", "ギリギリ紳士", "完全アウト", "意味が通らない"];
+let trainItems = null;
+let trainCursor = 0;
+let trainAnswers = {};
+let trainHistory = [];
+
+function loadTrain() {
+  try {
+    const raw = localStorage.getItem(TRAIN_STORE);
+    if (!raw) return { answers: {}, history: [] };
+    const parsed = JSON.parse(raw);
+    return { answers: parsed.answers || {}, history: Array.isArray(parsed.history) ? parsed.history : [] };
+  } catch {
+    return { answers: {}, history: [] };
+  }
+}
+
+function saveTrain() {
+  try {
+    localStorage.setItem(TRAIN_STORE, JSON.stringify({ answers: trainAnswers, history: trainHistory }));
+  } catch {
+    /* プライベート閲覧では保存できないことがある */
+  }
+}
+
+function firstUnanswered() {
+  const index = trainItems.findIndex((item) => !trainAnswers[item.id]);
+  return index === -1 ? trainItems.length : index;
+}
+
+async function openTrain() {
+  try {
+  if (!trainItems) {
+    const response = await fetch("docs/owner-calibration.json");
+    if (!response.ok) throw new Error("校正リストを読めません");
+    trainItems = (await response.json()).items;
+  }
+  const stored = loadTrain();
+  trainAnswers = stored.answers;
+  trainHistory = stored.history.filter((id) => trainAnswers[id]);
+  for (const item of trainItems) {
+    if (item.ownerTier && !trainAnswers[item.id]) trainAnswers[item.id] = item.ownerTier;
+  }
+  saveTrain();
+  trainCursor = firstUnanswered();
+  screen = "train";
+  render();
+  } catch (error) {
+    app.innerHTML = `<section class="error"><h1>トレーニングを開けません</h1><p>${esc(error.message)}</p></section>`;
+  }
+}
+
+function nextOpen(from) {
+  for (let index = from; index < trainItems.length; index += 1) {
+    if (!trainAnswers[trainItems[index].id]) return index;
+  }
+  return trainItems.length;
+}
+
+function chooseLabel(tier) {
+  const item = trainItems[trainCursor];
+  if (!item || !TRAIN_LABELS.includes(tier)) return;
+  trainAnswers[item.id] = tier;
+  if (trainHistory[trainHistory.length - 1] !== item.id) trainHistory.push(item.id);
+  trainCursor = nextOpen(trainCursor + 1);
+  saveTrain();
+  render();
+}
+
+function undoLabel() {
+  const id = trainHistory.pop();
+  if (!id) return;
+  delete trainAnswers[id];
+  const index = trainItems.findIndex((item) => item.id === id);
+  trainCursor = index === -1 ? firstUnanswered() : index;
+  saveTrain();
+  render();
+}
+
+function exportCode() {
+  const lines = ["GCA1"];
+  trainItems.forEach((item, index) => {
+    const label = trainAnswers[item.id];
+    if (label) lines.push(`${index + 1} ${item.id} ${label}`);
+  });
+  return lines.join("\n");
+}
+
+async function exportLabels() {
+  const code = exportCode();
+  const box = document.querySelector("#train-code");
+  if (box) {
+    box.hidden = false;
+    box.value = code;
+  }
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(code);
+    copied = true;
+  } catch {
+    copied = false;
+  }
+  const note = document.querySelector("#train-export-note");
+  if (note) note.textContent = copied ? "コピーしました。チャットに貼ってください。" : "下の文字を選んでコピーしてください。";
+}
+
+function renderTrain() {
+  const total = trainItems.length;
+  const done = trainItems.filter((item) => trainAnswers[item.id]).length;
+  if (trainCursor >= total) {
+    app.innerHTML = `
+      <section class="title">
+        <p class="kicker">審査員トレーニング</p>
+        <h1>${done} / ${total}</h1>
+        <p>ここまでの判定は、この端末に残っています。</p>
+        <button type="button" class="primary" data-action="train-export">判定を書き出す</button>
+        <p id="train-export-note" class="hint"></p>
+        <textarea id="train-code" readonly rows="8"></textarea>
+        <button type="button" class="texty" data-action="train-undo" ${trainHistory.length ? "" : "disabled"}>一つ戻る</button>
+        <button type="button" class="texty" data-action="title">最初に戻る</button>
+      </section>`;
+    return;
+  }
+  const item = trainItems[trainCursor];
+  app.innerHTML = `
+    <section class="train">
+      <p class="kicker">審査員トレーニング</p>
+      <p class="turn" data-testid="train-progress">${done} / ${total}</p>
+      <p class="train-phrase" data-testid="train-phrase">${esc(item.line)}</p>
+      <div class="train-buttons">
+        ${TRAIN_LABELS.map((label) => `<button type="button" class="train-choice" data-action="label" data-tier="${label}">${label}</button>`).join("")}
+      </div>
+      <button type="button" class="texty" data-action="train-undo" ${trainHistory.length ? "" : "disabled"}>一つ戻る</button>
+      <button type="button" class="texty" data-action="train-export">判定を書き出す</button>
+      <p id="train-export-note" class="hint"></p>
+      <textarea id="train-code" readonly rows="6" hidden></textarea>
+      <button type="button" class="texty" data-action="title">中断する</button>
+    </section>`;
+}
+
+async function boot() {
+  try {
+    const [cardRes, scoreRes, synergyRes, magicRes, tsukkomiRes] = await Promise.all([
+      fetch("data/cards.json"),
+      fetch("data/scores.json"),
+      fetch("data/synergy.json"),
+      fetch("data/magic.json"),
+      fetch("data/tsukkomi.json"),
+    ]);
+    cards = normalizeCards(await cardRes.json());
+    scores = await scoreRes.json();
+    synergy = await synergyRes.json();
+    magic = await magicRes.json();
+    magicName = Object.fromEntries(magic.cards.map((card) => [card.id, card]));
+    tsukkomi = tsukkomiRes.ok ? await tsukkomiRes.json() : { buckets: {} };
+    if (!tsukkomi.buckets) tsukkomi.buckets = {};
+    render();
+  } catch (error) {
+    app.innerHTML = `<section class="error"><h1>卓を開けません</h1><p>${esc(error.message)}</p></section>`;
+  }
+}
+
+function render() {
+  if (screen === "title") return renderTitle();
+  if (screen === "pass" || screen === "flush-pass") return renderPass();
+  if (screen === "build") return renderBuild();
+  if (screen === "reveal") return renderReveal();
+  if (screen === "flush") return renderFlush();
+  if (screen === "end") return renderEnd();
+  if (screen === "train") return renderTrain();
+}
+
+function renderTitle() {
+  app.innerHTML = `
+    <section class="title">
+      <p class="kicker">GENTLEMAN CARD ACTION</p>
+      <div class="ornament" aria-hidden="true"><span></span></div>
+      <h1>ジェントルマン<br>カードアクション</h1>
+      <p class="epigraph">飾り言葉で期待させて、名詞で着地する。</p>
+      <p class="note">二人同時に呼び名を作り、開いてから審査します。点数はあらかじめ入っています。</p>
+      <div class="mode-list">
+        <button type="button" class="mode" data-action="start" data-mode="hotseat">
+          <span class="btn-title">二人で一卓</span>
+          <span class="btn-sub">交互に隠して決める</span>
+        </button>
+        <button type="button" class="mode" data-action="start" data-mode="cpu">
+          <span class="btn-title">一人で稽古</span>
+          <span class="btn-sub">コンピュータ紳士と</span>
+        </button>
+        <button type="button" class="mode" data-action="train">
+          <span class="btn-title">審査員トレーニング</span>
+          <span class="btn-sub">呼び名を見て、段階だけ選ぶ</span>
+        </button>
+      </div>
+      <div class="names">
+        <label>上の名前<input id="name-a" type="text" maxlength="12" value="あなた"></label>
+        <label>下の名前<input id="name-b" type="text" maxlength="12" value="紳士B"></label>
+        <p class="hint">一人で稽古するとき、相手はコンピュータ紳士です。</p>
+      </div>
+      <details>
+        <summary>卓のきまり</summary>
+        <ul class="rules">
+          <li>体力 ${RULES.hp}。ラウンドは ${RULES.rounds}。</li>
+          <li>手札は飾り言葉 ${RULES.kazari}、名詞 ${RULES.meishi}。魔法は最大 ${RULES.magicMax}（最初は1枚）。</li>
+          <li>高い点の側がラウンドを取り、その点数が相手のダメージ。同点はダメージなし。</li>
+          <li>完全アウトは、自分の体力が減る。意味不明は点数0で、誰の体力も減らない。</li>
+          <li>ブーストは勝ちで2倍、負けでその2倍を自分から。</li>
+          <li>八切りは判定のあと。切ると、そのラウンドのダメージは全部無かったことになる。</li>
+        </ul>
+      </details>
+    </section>`;
+}
+
+function readName(id, fallback) {
+  return document.querySelector(id)?.value.trim() || fallback;
+}
+
+function start(mode) {
+  lastConfig = {
+    mode,
+    names: mode === "cpu"
+      ? [readName("#name-a", "あなた"), "コンピュータ紳士"]
+      : [readName("#name-a", "紳士A"), readName("#name-b", "紳士B")],
+  };
+  beginMatch();
+}
+
+function beginMatch() {
+  state = createGame({ ...lastConfig, cards, magic });
+  pick = blankPick();
+  screen = "build";
+  render();
+}
+
+function openBuilder() {
+  if (state.over) {
+    screen = "end";
+    render();
+    return;
+  }
+  if (state.mode === "cpu" && state.builder === 1 && !state.locked[1]) {
+    cpuAct(state, 1, cards, scores, synergy);
+    state.builder = 0;
+  }
+  pick = blankPick();
+  screen = state.mode === "hotseat" ? "pass" : "build";
+  render();
+}
+
+function renderPass() {
+  const name = screen === "flush-pass"
+    ? state.names[state.pending.flushQueue[0]]
+    : state.names[state.builder];
+  const lead = screen === "flush-pass" ? "八切りの判断です" : "手札は伏せてあります";
+  app.innerHTML = `
+    <section class="pass" data-testid="${screen === "flush-pass" ? "flush-pass" : "pass"}">
+      <p class="kicker">${esc(lead)}</p>
+      <h1>端末を<br>${esc(name)}へ</h1>
+      <p>${screen === "flush-pass" ? "判定はもう出ています。切るかどうかだけ、本人が決めます。" : "次の人が決めるまで、呼び名は隠しです。"}</p>
+      <button type="button" class="primary" data-action="${screen === "flush-pass" ? "flush-pass" : "open"}">${esc(name)}として開く</button>
+    </section>`;
+}
+
+function renderBuild() {
+  const player = state.builder;
+  const hand = state.hands[player];
+  app.innerHTML = `
+    <header class="mast">
+      <p class="kicker">第 ${state.roundsPlayed + 1} ラウンド</p>
+      <h1>${esc(state.names[player])}の番</h1>
+    </header>
+    <section class="scoreboard">${fighter(1 - player)}${fighter(player)}</section>
+    ${magicHtml(hand)}
+    <section class="frame"><h2>飾り言葉</h2><div class="pair">${hand.kazari.map((index) => cardButton("kazari", index, pick.kazari.includes(index))).join("")}</div></section>
+    <section class="frame"><h2>名詞</h2><div class="pair">${hand.meishi.map((index) => cardButton("noun", index, pick.noun === index)).join("")}</div></section>
+    <footer class="dock">
+      <p class="composed ${previewGekiatsu() ? "ignite" : ""}" data-testid="preview">${esc(previewText())}</p>
+      <button type="button" class="primary" data-action="confirm" ${ready() ? "" : "disabled"}>この呼び名で伺う</button>
+    </footer>
+    ${peekHtml()}`;
+}
+
+function fighter(player) {
+  const hp = state.hp[player];
+  const width = Math.max(0, Math.min(100, (hp / RULES.hp) * 100));
+  return `<div class="fighter ${state.builder === player ? "active" : ""}">
+    <div class="fighter-top"><span class="who">${esc(state.names[player])}</span><span class="hpnum" data-testid="hp-${player}">${hp}</span></div>
+    <div class="bar ${hp <= 10 ? "low" : ""}"><div class="fill" style="width:${width}%"></div></div>
+  </div>`;
+}
+
+function cardButton(frame, index, selected) {
+  const card = frame === "kazari" ? cards.kazari[index] : cards.meishi[index];
+  const action = frame === "kazari" ? "kazari" : "noun";
+  return `<button type="button" class="card ${selected ? "selected" : ""} ${card.gekiatsu ? "gekiatsu" : ""}" data-action="${action}" data-index="${index}" aria-pressed="${selected}">
+    <span class="pip">${frame === "kazari" ? "飾" : "名"}</span>
+    ${card.gekiatsu ? '<span class="flame">激アツ</span>' : ""}
+    <span class="card-text">${esc(card.text)}</span>
+  </button>`;
+}
+
+function magicHtml(hand) {
+  const buttons = hand.magic.map((id) => {
+    const info = magicName[id];
+    if (!info || info.timing === "after") {
+      return `<span class="magic">${esc(info?.name || id)}<small>${esc(info?.text || "判定のあと")}</small></span>`;
+    }
+    if (info.timing === "plan") {
+      return `<button type="button" class="magic" data-action="immediate" data-id="${id}">${esc(info.name)}<small>${esc(info.text)}</small></button>`;
+    }
+    const on = pick[id] ? "on" : "";
+    return `<button type="button" class="magic ${on}" data-action="toggle-magic" data-id="${id}" aria-pressed="${pick[id]}">${esc(info.name)}<small>${esc(info.text)}</small></button>`;
+  }).join("");
+  return `<div class="magic-row">${buttons || '<span class="hint">魔法はまだありません</span>'}</div>`;
+}
+
+function previewText() {
+  if (pick.noun == null || pick.kazari.length === 0) return "飾り言葉と名詞を選ぶ";
+  if (pick.extra && pick.kazari.length < 2) return "飾り言葉をもう一枚";
+  return buildLine(cards, pick.kazari, pick.noun);
+}
+
+function previewGekiatsu() {
+  if (pick.noun == null || pick.kazari.length === 0) return false;
+  return pick.kazari.some((index) => cards.kazari[index].gekiatsu) || cards.meishi[pick.noun].gekiatsu;
+}
+
+function ready() {
+  if (pick.noun == null) return false;
+  return pick.extra ? pick.kazari.length === 2 : pick.kazari.length === 1;
+}
+
+function peekHtml() {
+  if (!state?.notice) return "";
+  const card = state.notice;
+  return `<div class="sheet" data-testid="peek">
+    <div class="sheet-card">
+      <h2>のぞき見</h2>
+      <p>相手の${esc(card.frame)}が、一枚見えました。</p>
+      <p class="peek-card ${card.gekiatsu ? "ignite" : ""}">${esc(card.text)}</p>
+      <button type="button" class="primary" data-action="dismiss-peek">閉じる</button>
+    </div>
+  </div>`;
+}
+
+function toggleKazari(index) {
+  const has = pick.kazari.includes(index);
+  if (pick.extra) {
+    pick.kazari = has ? pick.kazari.filter((item) => item !== index) : pick.kazari.concat(index).slice(-2);
+  } else {
+    pick.kazari = has ? [] : [index];
+  }
+  render();
+}
+
+function useImmediate(id) {
+  const player = state.builder;
+  if (id === "peek") playPeek(state, cards, player, magicName);
+  if (id === "shuffle") {
+    playShuffle(state, player);
+    pick = blankPick();
+  }
+  render();
+}
+
+function confirm() {
+  if (!ready()) return;
+  lockIn(state, state.builder, {
+    kazari: pick.kazari.slice(),
+    noun: pick.noun,
+    extra: pick.extra,
+    boost: pick.boost,
+  });
+  pick = blankPick();
+  if (state.mode === "cpu") {
+    if (!state.locked[1]) cpuAct(state, 1, cards, scores, synergy);
+    beginResolution(state, cards, scores, synergy, tsukkomi);
+    screen = "reveal";
+    render();
+    return;
+  }
+  if (!bothLocked(state)) {
+    state.builder = 1 - state.builder;
+    screen = "pass";
+    render();
+    return;
+  }
+  beginResolution(state, cards, scores, synergy, tsukkomi);
+  screen = "reveal";
+  render();
+}
+
+function renderReveal() {
+  const pending = state.pending;
+  const articles = pending.plays.map((play) => `
+    <article>
+      <p class="who">${esc(state.names[play.player])}${play.boost ? " ・ブースト" : ""}${play.extra ? " ・エクストラ" : ""}</p>
+      <p class="composed ${play.gekiatsu ? "ignite" : ""}" data-testid="line-${play.player}">${esc(play.line)}</p>
+      <p class="stamp ${TIER_CLASS[play.tier]}" data-testid="tier-${play.player}">${esc(play.tier)}</p>
+      <p class="score-num ${TIER_CLASS[play.tier]}" data-testid="score-${play.player}">${formatScore(play.score)}</p>
+      <p data-testid="comment-${play.player}">${esc(play.comment)}</p>
+    </article>`).join("");
+  const plan = pending.flushed
+    ? "八切りが入り、このラウンドのダメージはありません。"
+    : `予定のダメージ　${esc(state.names[0])} −${pending.damage[0]}　／　${esc(state.names[1])} −${pending.damage[1]}`;
+  app.innerHTML = `
+    <section class="duel" data-testid="reveal">
+      <p class="kicker">AI紳士審査員</p>
+      ${articles}
+      <p class="planned" data-testid="plan">${plan}</p>
+      <button type="button" class="primary" data-action="after-reveal">${pending.flushQueue.length ? "八切りを聞く" : "ダメージを確定"}</button>
+    </section>`;
+}
+
+function afterReveal() {
+  const queue = state.pending.flushQueue;
+  if (queue.length === 0) {
+    finishRound(state);
+    openBuilder();
+    return;
+  }
+  const who = queue[0];
+  if (state.mode === "cpu" && who === 1) {
+    respondFlush(state, 1, cpuFlushDecision(state.pending, 1));
+    afterReveal();
+    return;
+  }
+  screen = state.mode === "hotseat" ? "flush-pass" : "flush";
+  render();
+}
+
+function renderFlush() {
+  const player = state.pending.flushQueue[0];
+  app.innerHTML = `
+    <section class="pass" data-testid="flush">
+      <p class="kicker">判定のあと、ダメージの前</p>
+      <h1>${esc(state.names[player])}</h1>
+      <p>八切りを切ると、このラウンドの勝敗も自爆もブーストの反動も、全部無かったことになります。</p>
+      <p class="planned">このままなら、あなたの体力は ${state.pending.damage[player]} 減ります。</p>
+      <button type="button" class="primary" data-action="flush-yes">八切りを切る</button>
+      <button type="button" class="texty" data-action="flush-no">切らない</button>
+    </section>`;
+}
+
+function answerFlush(use) {
+  const player = state.pending.flushQueue[0];
+  respondFlush(state, player, use);
+  afterReveal();
+}
+
+function renderEnd() {
+  const title = state.winner === "draw" ? "引き分けです" : `${esc(state.names[state.winner])}の勝ちです`;
+  const rows = state.log.map((entry, index) => {
+    if (entry.flushed) return `<li>第${index + 1}ラウンドは八切り。</li>`;
+    return `<li>第${index + 1}　${esc(entry.plays[0].line)}（${formatScore(entry.plays[0].score)}）／ ${esc(entry.plays[1].line)}（${formatScore(entry.plays[1].score)}）</li>`;
+  }).join("");
+  app.innerHTML = `
+    <section class="end" data-testid="end">
+      <p class="kicker">決着</p>
+      <h1>${title}</h1>
+      <p>${esc(state.names[0])} ${state.hp[0]}　／　${esc(state.names[1])} ${state.hp[1]}</p>
+      <ol class="recap">${rows}</ol>
+      <button type="button" class="primary" data-action="again">もう一局</button>
+      <button type="button" class="texty" data-action="title">最初に戻る</button>
+    </section>`;
+}
+
+if (new URLSearchParams(location.search).has("e2e")) {
+  window.__gca = {
+    cards: () => cards,
+    state: () => state,
+    setHand(player, hand) {
+      state.hands[player] = {
+        kazari: [...hand.kazari],
+        meishi: [...hand.meishi],
+        magic: [...hand.magic],
+      };
+      pick = blankPick();
+      screen = "build";
+      render();
+    },
+  };
+}
+
+boot();
