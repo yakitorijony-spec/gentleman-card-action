@@ -5,6 +5,7 @@ import {
   beginResolution,
   bothLocked,
   buildLatent,
+  combatPower,
   buildLine,
   concealPower,
   createGame,
@@ -77,8 +78,7 @@ function formatScore(score) {
 }
 
 function combatText(play) {
-  const power = play.score * RULES.scale + (play.score > 0 ? play.timeBonus || 0 : 0);
-  return formatScore(power);
+  return formatScore(combatPower(play));
 }
 
 app.addEventListener("change", (event) => {
@@ -356,7 +356,7 @@ function renderTitle() {
           <li>高い点の側がラウンドを取り、その点数が相手のダメージ。同点はダメージなし。</li>
           <li>完全アウトは、自分の体力が減る。意味不明は点数0で、誰の体力も減らない。</li>
           <li>ブーストは勝ちで2倍、負けでその2倍を自分から。</li>
-          <li>八切りは判定のあと。切ると、そのラウンドのダメージは全部無かったことになる。</li>
+          <li>紳士協定は判定のあと。結ぶと、そのラウンドのダメージは全部無かったことになる。</li>
           <li>エクストラを持っていることは、相手からも燃えた裏面で分かります。</li>
         </ul>
       </details>
@@ -411,12 +411,12 @@ function renderPass() {
   const name = screen === "flush-pass"
     ? state.names[state.pending.flushQueue[0]]
     : state.names[state.builder];
-  const lead = screen === "flush-pass" ? "八切りの判断です" : "手札は伏せてあります";
+  const lead = screen === "flush-pass" ? "紳士協定の判断です" : "手札は伏せてあります";
   app.innerHTML = `
     <section class="pass" data-testid="${screen === "flush-pass" ? "flush-pass" : "pass"}">
       <p class="kicker">${esc(lead)}</p>
       <h1>端末を<br>${esc(name)}へ</h1>
-      <p>${screen === "flush-pass" ? "判定はもう出ています。切るかどうかだけ、本人が決めます。" : "次の人が決めるまで、呼び名は隠しです。"}</p>
+      <p>${screen === "flush-pass" ? "判定はもう出ています。結ぶかどうかだけ、本人が決めます。" : "次の人が決めるまで、呼び名は隠しです。"}</p>
       <button type="button" class="primary" data-action="${screen === "flush-pass" ? "flush-pass" : "open"}">${esc(name)}として開く</button>
     </section>`;
 }
@@ -666,7 +666,7 @@ function magicIcon(id) {
     return `<svg ${common}><path d="M18 3 8 18h7l-2 11 12-17h-8l1-9z" fill="currentColor"/></svg>`;
   }
   if (id === "flush") {
-    return `<svg ${common}><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 16h10M16 8v3M16 21v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+    return `<svg ${common}><path d="M7 3h13l5 5v21H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11 10h9M11 14h9M11 18h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="23" r="3.2" fill="currentColor"/></svg>`;
   }
   return `<svg ${common}><path d="M16 2c.2 3.2-2.4 4.8-2.2 8.2.2 2.2 1.6 3.2 2.4 3.4 1.6-2.2 3.8-2 4.6-4.8 2.2 2.4 3.2 5 3.2 7.6A8 8 0 0 1 16 30a8 8 0 0 1-8-8.6c0-3.2 1.6-5.4 3.2-8 1.2 2.2 2.2 2.6 2.8 2.6C13.2 12 14 8 16 2z" fill="currentColor"/></svg>`;
 }
@@ -999,14 +999,14 @@ function renderReveal() {
       <p data-testid="comment-${play.player}">${esc(play.comment)}</p>
     </article>`).join("");
   const plan = pending.flushed
-    ? "八切りが入り、このラウンドのダメージはありません。"
+    ? "紳士協定が結ばれ、このラウンドのダメージはありません。"
     : `予定の戦闘力　${esc(state.names[0])} −${pending.damage[0]}　／　${esc(state.names[1])} −${pending.damage[1]}`;
   app.innerHTML = `
     <section class="duel" data-testid="reveal">
       <p class="kicker">AI紳士審査員</p>
       ${articles}
       <p class="planned" data-testid="plan">${plan}</p>
-      <button type="button" class="primary" data-action="after-reveal">${pending.flushQueue.length ? "八切りを聞く" : "ダメージを確定"}</button>
+      <button type="button" class="primary" data-action="after-reveal">${pending.flushQueue.length ? "紳士協定を確認" : "ダメージを確定"}</button>
     </section>`;
 }
 
@@ -1033,10 +1033,10 @@ function renderFlush() {
     <section class="pass" data-testid="flush">
       <p class="kicker">判定のあと、ダメージの前</p>
       <h1>${esc(state.names[player])}</h1>
-      <p>八切りを切ると、このラウンドの勝敗も自爆もブーストの反動も、全部無かったことになります。</p>
+      <p>紳士協定を結ぶと、このラウンドの勝敗も自爆もブーストの反動も、全部無かったことになります。</p>
       <p class="planned">このままなら、あなたの体力は ${state.pending.damage[player]} 減ります。</p>
-      <button type="button" class="primary" data-action="flush-yes">八切りを切る</button>
-      <button type="button" class="texty" data-action="flush-no">切らない</button>
+      <button type="button" class="primary" data-action="flush-yes">紳士協定を結ぶ</button>
+      <button type="button" class="texty" data-action="flush-no">結ばない</button>
     </section>`;
 }
 
@@ -1205,7 +1205,7 @@ function finishDiscard() {
 function renderEnd() {
   const title = state.winner === "draw" ? "引き分けです" : `${esc(state.names[state.winner])}の勝ちです`;
   const rows = state.log.map((entry, index) => {
-    if (entry.flushed) return `<li>第${index + 1}ラウンドは八切り。</li>`;
+    if (entry.flushed) return `<li>第${index + 1}ラウンドは紳士協定。</li>`;
     return `<li>第${index + 1}　${esc(entry.plays[0].line)}（${combatText(entry.plays[0])}）／ ${esc(entry.plays[1].line)}（${combatText(entry.plays[1])}）</li>`;
   }).join("");
   app.innerHTML = `

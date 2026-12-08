@@ -1,7 +1,15 @@
-import { cpuThinkSeconds, cpuWouldFlush, judgePhrase, lockIn, playPeek, playShuffle, timeBonus, RULES } from "./engine.js";
+import { combatPower, cpuThinkSeconds, cpuWouldFlush, judgePhrase, lockIn, playPeek, playShuffle, timeBonus, RULES } from "./engine.js";
+
+function cpuBonus(score) {
+  return score > 0 ? timeBonus(RULES.turnSeconds - cpuThinkSeconds(score)) : 0;
+}
+
+function cpuPower(option) {
+  return combatPower({ score: option.score, timeBonus: cpuBonus(option.score) });
+}
 
 function bestOf(options) {
-  return options.reduce((best, option) => (option.score > best.score ? option : best));
+  return options.reduce((best, option) => (cpuPower(option) > cpuPower(best) ? option : best));
 }
 
 function enumerate(state, player, cards, scores, synergy) {
@@ -43,10 +51,10 @@ export function cpuAct(state, player, cards, scores, synergy) {
   let choice = bestOf(singles);
   if (triples.length) {
     const triple = bestOf(triples);
-    if (triple.score >= choice.score + 2) choice = triple;
+    if (cpuPower(triple) >= cpuPower(choice) + 2 * RULES.scale) choice = triple;
   }
   const boost = choice.score >= 10 && state.hands[player].magic.includes("boost");
-  const bonus = choice.score > 0 ? timeBonus(RULES.turnSeconds - cpuThinkSeconds(choice.score)) : 0;
+  const bonus = cpuBonus(choice.score);
   lockIn(state, player, {
     nani: choice.nani,
     dou: choice.dou,

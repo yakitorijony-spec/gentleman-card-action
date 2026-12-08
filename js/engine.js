@@ -212,20 +212,27 @@ export function judgePhrase(cards, scores, synergy, naniIndex, douIndexes, nounI
   return judged;
 }
 
+/** 勝敗の比較値。プラスの手だけタイムボーナスを足す（完全アウト・意味不明には足さない）。 */
+export function combatPower(play) {
+  const base = play.score * RULES.scale;
+  return play.score > 0 ? base + (play.timeBonus || 0) : base;
+}
+
 function strike(play) {
   const base = play.score * RULES.scale;
-  if (play.score <= 0) return base;
   return base * (play.boost ? RULES.boost : 1) + (play.timeBonus || 0);
 }
 
 export function computeDamage(playA, playB) {
   const damage = [0, 0];
+  const powerA = combatPower(playA);
+  const powerB = combatPower(playB);
   if (playA.score < 0) damage[0] += -playA.score * RULES.scale;
   if (playB.score < 0) damage[1] += -playB.score * RULES.scale;
-  if (playA.score > playB.score && playA.score > 0) {
+  if (powerA > powerB && playA.score > 0) {
     damage[1] += strike(playA);
     if (playB.boost && playB.score > 0) damage[1] += playB.score * RULES.scale * RULES.boost;
-  } else if (playB.score > playA.score && playB.score > 0) {
+  } else if (powerB > powerA && playB.score > 0) {
     damage[0] += strike(playB);
     if (playA.boost && playA.score > 0) damage[0] += playA.score * RULES.scale * RULES.boost;
   }
@@ -454,7 +461,7 @@ export function cpuWouldFlush(pending, player) {
 
 export function respondFlush(state, player, use) {
   const queue = state.pending.flushQueue;
-  if (queue[0] !== player) throw new Error("八切りの順番ではありません");
+  if (queue[0] !== player) throw new Error("紳士協定の順番ではありません");
   queue.shift();
   if (!use) return;
   const index = state.hands[player].magic.indexOf("flush");
