@@ -939,8 +939,10 @@ function confirm(bonusOverride) {
 
 function renderReveal() {
   const pending = state.pending;
-  const articles = pending.plays.map((play) => `
-    <article>
+  // コンピュータ紳士戦では相手を上、自分を下に置き、自分の札が最初に目に入るようにする。
+  const plays = state.mode === "cpu" ? pending.plays.slice().sort((a, b) => b.player - a.player) : pending.plays;
+  const articles = plays.map((play) => `
+    <article data-testid="play-${play.player}">
       <p class="who">${esc(state.names[play.player])}${play.boost ? " ・ブースト" : ""}${play.extra ? " ・エクストラ" : ""}${play.ore ? " ・俺の" : ""}</p>
       <p class="composed ${play.gekiatsu ? "ignite" : ""} ${play.extra ? "burning" : ""} ${play.ore ? "ore" : ""}" data-testid="line-${play.player}">${esc(play.line)}</p>
       <p class="stamp ${TIER_CLASS[play.tier]}" data-testid="tier-${play.player}">${esc(play.tier)}</p>
@@ -958,6 +960,11 @@ function renderReveal() {
       <p class="planned" data-testid="plan">${plan}</p>
       <button type="button" class="primary" data-action="after-reveal">${pending.flushQueue.length ? "紳士協定を確認" : "ダメージを確定"}</button>
     </section>`;
+  if (state.mode === "cpu") {
+    // 下に置いた自分の札の頭を画面の上端にそろえ、最初に目に入る点数を自分のものにする。相手の札は上へ戻れば見える。
+    const mine = app.querySelector('[data-testid="play-0"]');
+    if (mine) mine.scrollIntoView({ block: "start" });
+  }
 }
 
 function revealGauge(play) {
