@@ -17,6 +17,8 @@ export const GENRE_ORDER = [
   "名物",
   "生き物",
   "品",
+  "果物",
+  "海の幸",
 ];
 
 export const NOUN_GENRE = {
@@ -73,6 +75,10 @@ export const NOUN_GENRE = {
   ちんげんさい: "野菜",
   コンドミニアム: "品",
   エロイカ: "品",
+  バナナ: "果物",
+  アワビ: "海の幸",
+  桃: "果物",
+  梨: "果物",
 };
 
 export function genreOfNoun(noun) {

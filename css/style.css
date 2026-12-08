@@ -910,6 +910,27 @@ summary { min-height: 44px; display: flex; align-items: center; color: var(--bra
     repeating-linear-gradient(135deg, rgba(255, 120, 70, 0.16) 0 6px, rgba(0, 0, 0, 0.12) 6px 12px);
 }
 .gauge[data-zone="danger"] .gauge-fog { animation: gauge-fog 1.2s linear infinite; }
+.gauge[data-zone="secret"] .gauge-num {
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  color: var(--brass-bright);
+  animation: power-zap 0.45s ease;
+}
+.gauge[data-zone="secret"] .gauge-fill {
+  background: repeating-linear-gradient(135deg, #2a2420 0 6px, #3a302a 6px 12px);
+}
+.gauge[data-zone="secret"] .gauge-fog {
+  inset: 0;
+  border-left: 0;
+  background: linear-gradient(90deg, transparent, rgba(198, 161, 91, 0.25), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: gauge-shimmer 1.4s linear infinite;
+}
+@keyframes gauge-shimmer {
+  from { background-position: -50% 0; }
+  to { background-position: 150% 0; }
+}
 .reveal-gauge .gauge-head { color: var(--ivory); font-size: 14px; }
 .reveal-gauge[data-zone="over"] .gauge-fill { width: 100%; background: #b3243a; }
 .reveal-gauge[data-zone="over"] .gauge-head { color: #e07070; }

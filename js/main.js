@@ -414,6 +414,13 @@ function gaugeHtml() {
     lastGaugeWidth = 0;
     return `<section class="gauge" data-testid="gauge" data-zone="idle"><div class="gauge-head"><span>ノットエレガントゲージ</span><span class="gauge-num">0</span></div><div class="gauge-track"><div class="gauge-fill" style="--w:0%"></div><div class="gauge-fog"></div></div></section>`;
   }
+  if (ready()) {
+    // 最後の一枚で確定したら、戦闘力と同じく？？？。実際の値は結果の場面で見せる。
+    return `<section class="gauge" data-testid="gauge" data-zone="secret">
+    <div class="gauge-head"><span>ノットエレガントゲージ</span><span class="gauge-num">？？？</span></div>
+    <div class="gauge-track"><div class="gauge-fill" style="--w:100%"></div><div class="gauge-fog"></div></div>
+  </section>`;
+  }
   const view = gaugeView(gaugeOfWords(gaugeModel, words), pickSeed());
   const grow = view.width !== lastGaugeWidth ? "grow" : "";
   const from = lastGaugeWidth;
