@@ -1,12 +1,13 @@
-/** 飾り言葉＋名詞の対局。点数は事前の表。魔法の効果は id ごとの関数。 */
+/** 何が＋どうなってる＋名詞の対局。ペア点は事前の表で、三節はここで合成する。 */
 
-import { normalizeCards, pairId } from "./cards.js";
+import { douPairId, naniPairId, normalizeCards } from "./cards.js";
 import { bucketKey } from "./genre.js";
 
 export const RULES = Object.freeze({
   hp: 30,
   rounds: 6,
-  kazari: 3,
+  nani: 2,
+  dou: 2,
   meishi: 2,
   magicMax: 2,
   boost: 2,
@@ -14,6 +15,20 @@ export const RULES = Object.freeze({
 });
 
 export const DUD_COMMENT = "意味がつながりません。この呼び名に点数はつきません。";
+
+const SPECIAL = {
+  "先っぽが湿ってる習字の筆": "先っぽ、で会場が息を呑む。習字の筆と分かって、合格です。",
+  "先が二股のレンコン": "二股、で審査員が身を乗り出す。レンコンの穴と分かって、合格です。",
+};
+
+function spokenComment(line, tier, noun) {
+  if (SPECIAL[line]) return SPECIAL[line];
+  if (tier === "意味不明") return DUD_COMMENT;
+  if (tier === "完全アウト") return `${noun}では品物の名前が着地しません。期待だけ残して、自爆です。`;
+  if (tier === "健全すぎ") return `${line}。最初から穏当なので、点は伸びません。`;
+  if (tier === "ほのかに際どい") return `${line}。少し際どくて、品物で着地しました。`;
+  return `${line}。際どいところを、品物の名前で合格です。`;
+}
 
 export function tierOf(score) {
   if (score === 0) return "意味不明";
@@ -23,84 +38,96 @@ export function tierOf(score) {
   return "ギリギリ紳士";
 }
 
-export function synergyValue(synergy, i, j) {
-  if (i === j) return 0;
-  const a = Math.min(i, j);
-  const b = Math.max(i, j);
-  const key = `${String(a + 1).padStart(2, "0")}-${String(b + 1).padStart(2, "0")}`;
-  return synergy.pairs[key] ?? 0;
-}
-
-export function buildLine(cards, kazariIndexes, nounIndex) {
-  const mods = kazariIndexes.map((index) => cards.kazari[index].text);
+export function buildLine(cards, naniIndex, douIndexes, nounIndex) {
+  const nani = cards.nani[naniIndex].text;
+  const states = douIndexes.map((index) => cards.dou[index].text);
   const noun = cards.meishi[nounIndex].text;
-  return mods.length > 1 ? `${mods.join("、")}${noun}` : `${mods[0]}${noun}`;
+  if (states.length > 1) return `${nani}、${states.join("、")}、${noun}`;
+  return `${nani}${states[0]}${noun}`;
 }
 
-export function phraseHasGekiatsu(cards, kazariIndexes, nounIndex) {
-  return (
-    kazariIndexes.some((index) => cards.kazari[index].gekiatsu) ||
-    cards.meishi[nounIndex].gekiatsu
-  );
+export function phraseHasGekiatsu(cards, nounIndex) {
+  return cards.meishi[nounIndex].gekiatsu;
 }
 
-export function fillTemplate(template, cards, kazariIndexes, nounIndex) {
-  const mods = kazariIndexes.map((index) => cards.kazari[index].text);
+export function fillTemplate(template, cards, naniIndex, douIndexes, nounIndex) {
+  const states = douIndexes.map((index) => cards.dou[index].text);
   const map = {
-    飾り言葉: mods.join("、"),
-    飾り言葉1: mods[0] || "",
-    飾り言葉2: mods[1] || "",
+    何が: cards.nani[naniIndex].text,
+    どうなってる: states.join("、"),
+    どうなってる1: states[0] || "",
+    どうなってる2: states[1] || "",
     名詞: cards.meishi[nounIndex].text,
   };
   return String(template).replace(
-    /\{(飾り言葉2|飾り言葉1|飾り言葉|名詞)\}/g,
+    /\{(どうなってる2|どうなってる1|どうなってる|何が|名詞)\}/g,
     (_, key) => map[key] ?? "",
   );
 }
 
-export function pickComment(row, tsukkomi, cards, kazariIndexes, nounIndex, rng = Math.random) {
+export function pickComment(row, tsukkomi, cards, naniIndex, douIndexes, nounIndex, rng = Math.random) {
   const lines = row.genre ? tsukkomi?.buckets?.[bucketKey(row.tier, row.genre)] : null;
   if (!Array.isArray(lines) || lines.length === 0) return row.comment;
   const index = Math.min(lines.length - 1, Math.floor(rng() * lines.length));
-  return fillTemplate(lines[index], cards, kazariIndexes, nounIndex);
+  return fillTemplate(lines[index], cards, naniIndex, douIndexes, nounIndex, rng);
+}
+
+function pairRow(table, id) {
+  const row = table[id];
+  if (!row) throw new Error(`採点表に ${id} がありません`);
+  return row;
+}
+
+function addedSynergy(synergy, naniIndex, douIndexes) {
+  let syn = 0;
+  for (const dou of douIndexes) {
+    const key = `w${String(naniIndex + 1).padStart(2, "0")}-d${String(dou + 1).padStart(2, "0")}`;
+    syn += synergy.naniDou[key] ?? 0;
+  }
+  if (douIndexes.length === 2) {
+    const a = Math.min(douIndexes[0], douIndexes[1]);
+    const b = Math.max(douIndexes[0], douIndexes[1]);
+    const key = `${String(a + 1).padStart(2, "0")}-${String(b + 1).padStart(2, "0")}`;
+    syn += synergy.douDou[key] ?? 0;
+  }
+  return Math.max(-2, Math.min(2, syn));
 }
 
 /**
- * 三つ名は、各飾り言葉とその名詞の点数から決める。
- * どちらかが完全アウトなら、より重いほう。両方アウトで相性がプラスなら、さらに 1 だけ重い（−12 まで）。
- * 両方プラスなら、高いほうに相性を足す。激アツの加算はペア点数に既に入っているので、ここでは足さない。
+ * 三節は、何が×名詞と、どうなってる×名詞の点数から決める。
+ * どれかが完全アウトなら、より重いほう。アウトが二つ以上で相性がプラスなら、さらに 1 だけ重い（−12 まで）。
+ * どれかが意味不明なら 0。ただしアウトがあるときはアウトが勝つ。
+ * 全部プラスなら、高いほうに相性を足す。相性は −2 から +2。激アツはペア点数に既に入っている。
  */
-export function judgePhrase(cards, scores, synergy, kazariIndexes, nounIndex, tsukkomi = null, rng = Math.random) {
-  const pairs = kazariIndexes.map((index) => {
-    const row = scores.entries[pairId(index, nounIndex)];
-    if (!row) throw new Error(`採点表に ${pairId(index, nounIndex)} がありません`);
-    return row;
-  });
-  const syn = kazariIndexes.length > 1 ? synergyValue(synergy, kazariIndexes[0], kazariIndexes[1]) : 0;
+export function judgePhrase(cards, scores, synergy, naniIndex, douIndexes, nounIndex, tsukkomi = null, rng = Math.random) {
+  const parts = [
+    pairRow(scores.nani, naniPairId(naniIndex, nounIndex)),
+    ...douIndexes.map((index) => pairRow(scores.entries, douPairId(index, nounIndex))),
+  ];
+  const syn = addedSynergy(synergy, naniIndex, douIndexes);
   let score;
-  let lead = pairs[0];
-  if (pairs.length === 1) {
-    score = pairs[0].score;
-  } else if (pairs.some((row) => row.score < 0)) {
-    score = Math.min(pairs[0].score, pairs[1].score);
-    if (pairs[0].score < 0 && pairs[1].score < 0 && syn > 0) score = Math.max(-12, score - 1);
-    lead = pairs[0].score <= pairs[1].score ? pairs[0] : pairs[1];
-  } else if (pairs.some((row) => row.score === 0)) {
+  if (parts.some((row) => row.score < 0)) {
+    score = Math.min(...parts.map((row) => row.score));
+    const negatives = parts.filter((row) => row.score < 0).length;
+    if (negatives >= 2 && syn > 0) score = Math.max(-12, score - 1);
+  } else if (parts.some((row) => row.score === 0)) {
     score = 0;
   } else {
-    lead = pairs[0].score >= pairs[1].score ? pairs[0] : pairs[1];
-    score = Math.max(2, Math.min(12, Math.max(pairs[0].score, pairs[1].score) + syn));
+    const best = Math.max(...parts.map((row) => row.score));
+    score = Math.max(2, Math.min(12, best + syn));
   }
   const tier = tierOf(score);
+  const line = buildLine(cards, naniIndex, douIndexes, nounIndex);
+  const noun = cards.meishi[nounIndex].text;
   const judged = {
-    line: buildLine(cards, kazariIndexes, nounIndex),
+    line,
     score,
     tier,
-    genre: pairs[0].genre,
-    gekiatsu: phraseHasGekiatsu(cards, kazariIndexes, nounIndex),
-    comment: tier === "意味不明" ? DUD_COMMENT : lead.comment,
+    genre: parts[0].genre,
+    gekiatsu: phraseHasGekiatsu(cards, nounIndex) && score > 0,
+    comment: spokenComment(line, tier, noun),
   };
-  judged.comment = pickComment(judged, tsukkomi, cards, kazariIndexes, nounIndex, rng);
+  judged.comment = pickComment(judged, tsukkomi, cards, naniIndex, douIndexes, nounIndex, rng);
   return judged;
 }
 
@@ -128,7 +155,7 @@ function shuffle(list, rng) {
 }
 
 function emptyHand() {
-  return { kazari: [], meishi: [], magic: [] };
+  return { nani: [], dou: [], meishi: [], magic: [] };
 }
 
 function drawTo(state, player, frame, count) {
@@ -143,7 +170,8 @@ function drawTo(state, player, frame, count) {
 }
 
 function refill(state, player) {
-  drawTo(state, player, "kazari", RULES.kazari);
+  drawTo(state, player, "nani", RULES.nani);
+  drawTo(state, player, "dou", RULES.dou);
   drawTo(state, player, "meishi", RULES.meishi);
   if (state.hands[player].magic.length < RULES.magicMax) {
     drawTo(state, player, "magic", state.hands[player].magic.length + 1);
@@ -152,7 +180,8 @@ function refill(state, player) {
 
 export function createGame({ mode = "cpu", names, rng = Math.random, cards, magic }) {
   const decks = {
-    kazari: shuffle(cards.kazari.map((_, index) => index), rng),
+    nani: shuffle(cards.nani.map((_, index) => index), rng),
+    dou: shuffle(cards.dou.map((_, index) => index), rng),
     meishi: shuffle(cards.meishi.map((_, index) => index), rng),
     magic: shuffle(magic.cards.flatMap((card) => Array(card.copies).fill(card.id)), rng),
   };
@@ -166,7 +195,7 @@ export function createGame({ mode = "cpu", names, rng = Math.random, cards, magi
     builder: 0,
     hands,
     decks,
-    discards: { kazari: [], meishi: [], magic: [] },
+    discards: { nani: [], dou: [], meishi: [], magic: [] },
     locked: [null, null],
     pending: null,
     over: false,
@@ -175,7 +204,8 @@ export function createGame({ mode = "cpu", names, rng = Math.random, cards, magi
     notice: null,
   };
   for (const player of [0, 1]) {
-    drawTo(state, player, "kazari", RULES.kazari);
+    drawTo(state, player, "nani", RULES.nani);
+    drawTo(state, player, "dou", RULES.dou);
     drawTo(state, player, "meishi", RULES.meishi);
     drawTo(state, player, "magic", 1);
   }
@@ -192,8 +222,11 @@ function pullMagic(state, player, id) {
 export function opponentCards(state, cards, player) {
   const foe = 1 - player;
   const pool = [];
-  for (const index of state.hands[foe].kazari) {
-    pool.push({ frame: "飾り言葉", text: cards.kazari[index].text, gekiatsu: cards.kazari[index].gekiatsu });
+  for (const index of state.hands[foe].nani) {
+    pool.push({ frame: "何が", text: cards.nani[index].text, gekiatsu: false });
+  }
+  for (const index of state.hands[foe].dou) {
+    pool.push({ frame: "どうなってる", text: cards.dou[index].text, gekiatsu: false });
   }
   for (const index of state.hands[foe].meishi) {
     pool.push({ frame: "名詞", text: cards.meishi[index].text, gekiatsu: cards.meishi[index].gekiatsu });
@@ -218,16 +251,18 @@ export function playShuffle(state, player) {
   for (const who of [0, 1]) {
     if (state.locked[who]) continue;
     const counts = {
-      kazari: state.hands[who].kazari.length,
+      nani: state.hands[who].nani.length,
+      dou: state.hands[who].dou.length,
       meishi: state.hands[who].meishi.length,
       magic: state.hands[who].magic.length,
     };
-    for (const frame of ["kazari", "meishi", "magic"]) {
+    for (const frame of ["nani", "dou", "meishi", "magic"]) {
       state.decks[frame].push(...state.hands[who][frame]);
       state.hands[who][frame] = [];
       state.decks[frame] = shuffle(state.decks[frame], state.rng);
     }
-    drawTo(state, who, "kazari", counts.kazari);
+    drawTo(state, who, "nani", counts.nani);
+    drawTo(state, who, "dou", counts.dou);
     drawTo(state, who, "meishi", counts.meishi);
     drawTo(state, who, "magic", counts.magic);
   }
@@ -236,25 +271,28 @@ export function playShuffle(state, player) {
 
 export function lockIn(state, player, choice) {
   const hand = state.hands[player];
-  const kazari = choice.kazari.slice();
-  if (new Set(kazari).size !== kazari.length) throw new Error("同じ飾り言葉は一度だけです");
+  const dou = choice.dou.slice();
+  if (new Set(dou).size !== dou.length) throw new Error("同じどうなってるは一度だけです");
+  if (!hand.nani.includes(choice.nani)) throw new Error("何がが手札にありません");
   if (!hand.meishi.includes(choice.noun)) throw new Error("名詞が手札にありません");
-  for (const index of kazari) {
-    if (!hand.kazari.includes(index)) throw new Error("飾り言葉が手札にありません");
+  for (const index of dou) {
+    if (!hand.dou.includes(index)) throw new Error("どうなってるが手札にありません");
   }
   if (choice.extra) {
-    if (kazari.length !== 2) throw new Error("エクストラは飾り言葉が二枚です");
+    if (dou.length !== 2) throw new Error("エクストラはどうなってるが二枚です");
     if (!hand.magic.includes("extra")) throw new Error("エクストラがありません");
-  } else if (kazari.length !== 1) {
-    throw new Error("飾り言葉を一枚選んでください");
+  } else if (dou.length !== 1) {
+    throw new Error("どうなってるを一枚選んでください");
   }
   if (choice.boost && !hand.magic.includes("boost")) throw new Error("ブーストがありません");
-  for (const index of kazari) hand.kazari.splice(hand.kazari.indexOf(index), 1);
+  hand.nani.splice(hand.nani.indexOf(choice.nani), 1);
+  for (const index of dou) hand.dou.splice(hand.dou.indexOf(index), 1);
   hand.meishi.splice(hand.meishi.indexOf(choice.noun), 1);
   if (choice.extra) hand.magic.splice(hand.magic.indexOf("extra"), 1);
   if (choice.boost) hand.magic.splice(hand.magic.indexOf("boost"), 1);
   state.locked[player] = {
-    kazari,
+    nani: choice.nani,
+    dou,
     noun: choice.noun,
     extra: !!choice.extra,
     boost: !!choice.boost,
@@ -268,7 +306,7 @@ export function bothLocked(state) {
 export function beginResolution(state, cards, scores, synergy, tsukkomi = null) {
   const plays = [0, 1].map((player) => {
     const lock = state.locked[player];
-    const judged = judgePhrase(cards, scores, synergy, lock.kazari, lock.noun, tsukkomi, state.rng);
+    const judged = judgePhrase(cards, scores, synergy, lock.nani, lock.dou, lock.noun, tsukkomi, state.rng);
     return { player, ...judged, boost: lock.boost, extra: lock.extra };
   });
   const damage = computeDamage(plays[0], plays[1]);
@@ -319,7 +357,8 @@ export function finishRound(state) {
   }
   for (const player of [0, 1]) {
     const lock = state.locked[player];
-    state.discards.kazari.push(...lock.kazari);
+    state.discards.nani.push(lock.nani);
+    state.discards.dou.push(...lock.dou);
     state.discards.meishi.push(lock.noun);
     if (lock.boost) state.discards.magic.push("boost");
     if (lock.extra) state.discards.magic.push("extra");

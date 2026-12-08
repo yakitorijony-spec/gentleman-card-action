@@ -14,7 +14,8 @@ export function normalizeCards(raw) {
     });
   return {
     gekiatsuBonus: fallback,
-    kazari: mapList(raw.kazari),
+    nani: mapList(raw.nani),
+    dou: mapList(raw.dou),
     meishi: mapList(raw.meishi),
   };
 }
@@ -23,6 +24,10 @@ export function padCard(index) {
   return String(index + 1).padStart(2, "0");
 }
 
-export function pairId(kazari, noun) {
-  return `k${padCard(kazari)}-n${padCard(noun)}`;
+export function naniPairId(nani, noun) {
+  return `w${padCard(nani)}-n${padCard(noun)}`;
+}
+
+export function douPairId(dou, noun) {
+  return `d${padCard(dou)}-n${padCard(noun)}`;
 }

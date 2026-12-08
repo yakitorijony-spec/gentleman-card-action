@@ -9,16 +9,18 @@ function enumerate(state, player, cards, scores, synergy) {
   const singles = [];
   const triples = [];
   for (const noun of hand.meishi) {
-    for (const kazari of hand.kazari) {
-      const judged = judgePhrase(cards, scores, synergy, [kazari], noun);
-      singles.push({ kazari: [kazari], noun, extra: false, ...judged });
-    }
-    if (hand.magic.includes("extra") && hand.kazari.length >= 2) {
-      for (let a = 0; a < hand.kazari.length; a++) {
-        for (let b = a + 1; b < hand.kazari.length; b++) {
-          const kazari = [hand.kazari[a], hand.kazari[b]];
-          const judged = judgePhrase(cards, scores, synergy, kazari, noun);
-          triples.push({ kazari, noun, extra: true, ...judged });
+    for (const nani of hand.nani) {
+      for (const dou of hand.dou) {
+        const judged = judgePhrase(cards, scores, synergy, nani, [dou], noun);
+        singles.push({ nani, dou: [dou], noun, extra: false, ...judged });
+      }
+      if (hand.magic.includes("extra") && hand.dou.length >= 2) {
+        for (let a = 0; a < hand.dou.length; a++) {
+          for (let b = a + 1; b < hand.dou.length; b++) {
+            const dou = [hand.dou[a], hand.dou[b]];
+            const judged = judgePhrase(cards, scores, synergy, nani, dou, noun);
+            triples.push({ nani, dou, noun, extra: true, ...judged });
+          }
         }
       }
     }
@@ -29,7 +31,7 @@ function enumerate(state, player, cards, scores, synergy) {
 export function cpuAct(state, player, cards, scores, synergy) {
   if (state.hands[player].magic.includes("peek")) {
     const pool = state.hands[1 - player];
-    const any = pool.kazari.length + pool.meishi.length + pool.magic.length > 0;
+    const any = pool.nani.length + pool.dou.length + pool.meishi.length + pool.magic.length > 0;
     if (any) playPeek(state, cards, player);
   }
   let { singles, triples } = enumerate(state, player, cards, scores, synergy);
@@ -45,7 +47,8 @@ export function cpuAct(state, player, cards, scores, synergy) {
   }
   const boost = choice.score >= 10 && state.hands[player].magic.includes("boost");
   lockIn(state, player, {
-    kazari: choice.kazari,
+    nani: choice.nani,
+    dou: choice.dou,
     noun: choice.noun,
     extra: choice.extra,
     boost,

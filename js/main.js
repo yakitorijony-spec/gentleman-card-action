@@ -40,7 +40,7 @@ let known = [null, null];
 let inspectTimer = null;
 
 function blankPick() {
-  return { kazari: [], noun: null, boost: false, extra: false };
+  return { nani: null, dou: [], noun: null, boost: false, extra: false };
 }
 
 function esc(value) {
@@ -98,7 +98,7 @@ app.addEventListener("click", (event) => {
   else if (action === "train-export") exportLabels();
 });
 
-const TRAIN_STORE = "gca-judge-training-v1";
+const TRAIN_STORE = "gca-judge-training-v2";
 const TRAIN_LABELS = ["健全すぎ", "ほのかに際どい", "ギリギリ紳士", "完全アウト", "意味が通らない"];
 let trainItems = null;
 let trainCursor = 0;
@@ -277,8 +277,8 @@ function renderTitle() {
       <p class="kicker">GENTLEMAN CARD ACTION</p>
       <div class="ornament" aria-hidden="true"><span></span></div>
       <h1>ジェントルマン<br>カードアクション</h1>
-      <p class="epigraph">飾り言葉で期待させて、名詞で着地する。</p>
-      <p class="note">二人同時に呼び名を作り、開いてから審査します。点数はあらかじめ入っています。</p>
+      <p class="epigraph">何が、どうなってる、名詞。</p>
+      <p class="note">二つをつないで呼び名を作り、開いてから審査します。点数はあらかじめ入っています。</p>
       <div class="mode-list">
         <button type="button" class="mode" data-action="start" data-mode="hotseat">
           <span class="btn-title">二人で一卓</span>
@@ -303,7 +303,7 @@ function renderTitle() {
         <summary>卓のきまり</summary>
         <ul class="rules">
           <li>体力 ${RULES.hp}。ラウンドは ${RULES.rounds}。</li>
-          <li>手札は飾り言葉 ${RULES.kazari}、名詞 ${RULES.meishi}。魔法は最大 ${RULES.magicMax}（最初は1枚）。</li>
+          <li>手札は何が ${RULES.nani}、どうなってる ${RULES.dou}、名詞 ${RULES.meishi}。魔法は最大 ${RULES.magicMax}（最初は1枚）。</li>
           <li>高い点の側がラウンドを取り、その点数が相手のダメージ。同点はダメージなし。</li>
           <li>完全アウトは、自分の体力が減る。意味不明は点数0で、誰の体力も減らない。</li>
           <li>ブーストは勝ちで2倍、負けでその2倍を自分から。</li>
@@ -398,14 +398,15 @@ function renderBuild() {
 function handEntries(player) {
   const hand = state.hands[player];
   const entries = [];
-  for (const index of hand.kazari) entries.push({ frame: "kazari", index, key: `kazari:${index}` });
+  for (const index of hand.nani) entries.push({ frame: "nani", index, key: `nani:${index}` });
+  for (const index of hand.dou) entries.push({ frame: "dou", index, key: `dou:${index}` });
   for (const index of hand.meishi) entries.push({ frame: "noun", index, key: `noun:${index}` });
   hand.magic.forEach((id, slot) => entries.push({ frame: "magic", id, slot, key: `magic:${slot}` }));
   return entries;
 }
 
 function fanPose(index, count, selected, wide) {
-  const gap = wide ? 36 : 20;
+  const gap = wide ? (count >= 8 ? 30 : 34) : 18;
   const span = gap * Math.max(count - 1, 0);
   const x = count <= 1 ? 0 : -span / 2 + (span / (count - 1)) * index;
   const rot = count <= 1 ? 0 : (x / Math.max(span, 1)) * 26;
@@ -414,7 +415,8 @@ function fanPose(index, count, selected, wide) {
 }
 
 function cardSelected(entry) {
-  if (entry.frame === "kazari") return pick.kazari.includes(entry.index);
+  if (entry.frame === "nani") return pick.nani === entry.index;
+  if (entry.frame === "dou") return pick.dou.includes(entry.index);
   if (entry.frame === "noun") return pick.noun === entry.index;
   const info = magicName[entry.id];
   return !!info && info.timing === "commit" && !!pick[entry.id];
@@ -424,11 +426,12 @@ function fanCard(entry, index, count) {
   const selected = cardSelected(entry);
   const pose = fanPose(index, count, selected, true);
   if (entry.frame === "magic") return magicCard(entry, pose, selected);
-  const card = entry.frame === "kazari" ? cards.kazari[entry.index] : cards.meishi[entry.index];
-  const kind = entry.frame === "kazari" ? "kazari" : "noun";
+  const card = entry.frame === "nani" ? cards.nani[entry.index] : entry.frame === "dou" ? cards.dou[entry.index] : cards.meishi[entry.index];
+  const kind = entry.frame === "noun" ? "noun" : entry.frame;
   const hot = card.gekiatsu ? "gekiatsu" : "";
+  const pip = entry.frame === "nani" ? "何" : entry.frame === "dou" ? "どう" : "名";
   return `<button type="button" class="card fan-card ${hot} ${selected ? "selected" : ""}" style="${pose}" data-action="inspect" data-key="${entry.key}" data-kind="${kind}" data-index="${entry.index}" aria-pressed="${selected}">
-    <span class="pip">${entry.frame === "kazari" ? "飾" : "名"}</span>
+    <span class="pip">${pip}</span>
     ${card.gekiatsu ? '<span class="flame">激アツ</span>' : ""}
     <span class="card-text">${esc(card.text)}</span>
   </button>`;
@@ -452,7 +455,7 @@ function fireBits(on) {
 
 function opponentBacks(player) {
   const hand = state.hands[player];
-  const plain = hand.kazari.length + hand.meishi.length + hand.magic.filter((id) => id !== "extra").length;
+  const plain = hand.nani.length + hand.dou.length + hand.meishi.length + hand.magic.filter((id) => id !== "extra").length;
   const extras = hand.magic.filter((id) => id === "extra").length;
   return [...Array(plain).fill({ extra: false }), ...Array(extras).fill({ extra: true })];
 }
@@ -496,7 +499,7 @@ function quietDeal() {
 
 function handSnap(player) {
   const hand = state.hands[player];
-  return { kazari: [...hand.kazari], meishi: [...hand.meishi], magic: [...hand.magic] };
+  return { nani: [...hand.nani], dou: [...hand.dou], meishi: [...hand.meishi], magic: [...hand.magic] };
 }
 
 function addedCards(before, after) {
@@ -523,7 +526,8 @@ function prepareDeal(viewer) {
     const before = prev?.[player];
     const after = state.hands[player];
     const face = player === viewer;
-    for (const card of addedCards(before?.kazari, after.kazari)) flights.push({ player, frame: "kazari", card, face });
+    for (const card of addedCards(before?.nani, after.nani)) flights.push({ player, frame: "nani", card, face });
+    for (const card of addedCards(before?.dou, after.dou)) flights.push({ player, frame: "dou", card, face });
     for (const card of addedCards(before?.meishi, after.meishi)) flights.push({ player, frame: "noun", card, face });
     for (const card of addedCards(before?.magic, after.magic)) flights.push({ player, frame: "magic", card, face });
   }
@@ -575,7 +579,7 @@ function dealHtml() {
 function dealFaceClass(flight) {
   if (!flight.face) return flight.card === "extra" ? "back back-extra" : "back";
   if (flight.frame === "magic") return `mini-face magic-card magic-${flight.card} ${flight.card === "extra" ? "card-extra" : ""}`;
-  const list = flight.frame === "kazari" ? cards.kazari : cards.meishi;
+  const list = flight.frame === "nani" ? cards.nani : flight.frame === "dou" ? cards.dou : cards.meishi;
   return `mini-face ${list[flight.card].gekiatsu ? "gekiatsu" : ""}`;
 }
 
@@ -585,7 +589,7 @@ function dealFace(flight) {
     const name = magicName[flight.card]?.name || flight.card;
     return `${fireBits(flight.card === "extra")}<span class="magic-icon">${magicIcon(flight.card)}</span><span class="card-text">${esc(name)}</span>`;
   }
-  const list = flight.frame === "kazari" ? cards.kazari : cards.meishi;
+  const list = flight.frame === "nani" ? cards.nani : flight.frame === "dou" ? cards.dou : cards.meishi;
   return `<span class="card-text">${esc(list[flight.card].text)}</span>`;
 }
 
@@ -598,12 +602,18 @@ function detailHtml() {
   let body = "";
   let canPlay = true;
   let playLabel = "出す";
-  if (entry.frame === "kazari") {
-    const card = cards.kazari[entry.index];
-    kind = "飾り言葉";
+  if (entry.frame === "nani") {
+    const card = cards.nani[entry.index];
+    kind = "何が";
     title = card.text;
-    body = "呼び名の前に置く言葉です。";
-    playLabel = pick.kazari.includes(entry.index) ? "戻す" : "出す";
+    body = "呼び名の主語です。先っぽが、根元が、のように、普通にも想像にも読めます。";
+    playLabel = pick.nani === entry.index ? "戻す" : "出す";
+  } else if (entry.frame === "dou") {
+    const card = cards.dou[entry.index];
+    kind = "どうなってる";
+    title = card.text;
+    body = "呼び名の状態です。何が、のあと、名詞の前につながります。";
+    playLabel = pick.dou.includes(entry.index) ? "戻す" : "出す";
   } else if (entry.frame === "noun") {
     const card = cards.meishi[entry.index];
     title = card.text;
@@ -670,8 +680,13 @@ function playKey(key) {
     render();
     return;
   }
-  if (entry.frame === "kazari") {
-    toggleKazari(entry.index);
+  if (entry.frame === "nani") {
+    pick.nani = pick.nani === entry.index ? null : entry.index;
+    render();
+    return;
+  }
+  if (entry.frame === "dou") {
+    toggleDou(entry.index);
     return;
   }
   if (entry.frame === "noun") {
@@ -691,7 +706,7 @@ function playKey(key) {
   }
   const turningOn = !pick[entry.id];
   pick[entry.id] = turningOn;
-  if (!pick.extra && pick.kazari.length > 1) pick.kazari = pick.kazari.slice(0, 1);
+  if (!pick.extra && pick.dou.length > 1) pick.dou = pick.dou.slice(0, 1);
   if (entry.id === "extra" && turningOn) flareOn = true;
   render();
 }
@@ -706,19 +721,19 @@ function fighter(player) {
 }
 
 function previewText() {
-  if (pick.noun == null || pick.kazari.length === 0) return "飾り言葉と名詞を選ぶ";
-  if (pick.extra && pick.kazari.length < 2) return "飾り言葉をもう一枚";
-  return buildLine(cards, pick.kazari, pick.noun);
+  if (pick.nani == null || pick.noun == null || pick.dou.length === 0) return "何が、どうなってる、名詞を選ぶ";
+  if (pick.extra && pick.dou.length < 2) return "どうなってるをもう一枚";
+  return buildLine(cards, pick.nani, pick.dou, pick.noun);
 }
 
 function previewGekiatsu() {
-  if (pick.noun == null || pick.kazari.length === 0) return false;
-  return pick.kazari.some((index) => cards.kazari[index].gekiatsu) || cards.meishi[pick.noun].gekiatsu;
+  if (pick.noun == null) return false;
+  return cards.meishi[pick.noun].gekiatsu;
 }
 
 function ready() {
-  if (pick.noun == null) return false;
-  return pick.extra ? pick.kazari.length === 2 : pick.kazari.length === 1;
+  if (pick.nani == null || pick.noun == null) return false;
+  return pick.extra ? pick.dou.length === 2 : pick.dou.length === 1;
 }
 
 function peekHtml() {
@@ -734,12 +749,12 @@ function peekHtml() {
   </div>`;
 }
 
-function toggleKazari(index) {
-  const has = pick.kazari.includes(index);
+function toggleDou(index) {
+  const has = pick.dou.includes(index);
   if (pick.extra) {
-    pick.kazari = has ? pick.kazari.filter((item) => item !== index) : pick.kazari.concat(index).slice(-2);
+    pick.dou = has ? pick.dou.filter((item) => item !== index) : pick.dou.concat(index).slice(-2);
   } else {
-    pick.kazari = has ? [] : [index];
+    pick.dou = has ? [] : [index];
   }
   render();
 }
@@ -757,7 +772,8 @@ function useImmediate(id) {
 function confirm() {
   if (!ready()) return;
   lockIn(state, state.builder, {
-    kazari: pick.kazari.slice(),
+    nani: pick.nani,
+    dou: pick.dou.slice(),
     noun: pick.noun,
     extra: pick.extra,
     boost: pick.boost,
@@ -862,7 +878,8 @@ if (new URLSearchParams(location.search).has("e2e")) {
     state: () => state,
     setHand(player, hand) {
       state.hands[player] = {
-        kazari: [...hand.kazari],
+        nani: [...hand.nani],
+        dou: [...hand.dou],
         meishi: [...hand.meishi],
         magic: [...hand.magic],
       };
