@@ -1,4 +1,4 @@
-import { cpuWouldFlush, judgePhrase, lockIn, playPeek, playShuffle } from "./engine.js";
+import { cpuThinkSeconds, cpuWouldFlush, judgePhrase, lockIn, playPeek, playShuffle, timeBonus, RULES } from "./engine.js";
 
 function bestOf(options) {
   return options.reduce((best, option) => (option.score > best.score ? option : best));
@@ -39,19 +39,21 @@ export function cpuAct(state, player, cards, scores, synergy) {
     playShuffle(state, player);
     ({ singles, triples } = enumerate(state, player, cards, scores, synergy));
   }
-  if (singles.length === 0) throw new Error("コンピュータが呼び名を作れません");
+  if (singles.length === 0) return null;
   let choice = bestOf(singles);
   if (triples.length) {
     const triple = bestOf(triples);
     if (triple.score >= choice.score + 2) choice = triple;
   }
   const boost = choice.score >= 10 && state.hands[player].magic.includes("boost");
+  const bonus = choice.score > 0 ? timeBonus(RULES.turnSeconds - cpuThinkSeconds(choice.score)) : 0;
   lockIn(state, player, {
     nani: choice.nani,
     dou: choice.dou,
     noun: choice.noun,
     extra: choice.extra,
     boost,
+    timeBonus: bonus,
   });
   state.notice = null;
   return choice;
@@ -59,4 +61,12 @@ export function cpuAct(state, player, cards, scores, synergy) {
 
 export function cpuFlushDecision(pending, player) {
   return cpuWouldFlush(pending, player);
+}
+
+export function cpuDiscardSlots(hand, cards) {
+  const dropped = { nani: [], dou: [], meishi: [] };
+  const hot = hand.dou.findIndex((index) => cards.dou[index].gekiatsu);
+  const safe = hand.dou.some((index) => !cards.dou[index].gekiatsu);
+  if (hot >= 0 && safe) dropped.dou.push(hot);
+  return dropped;
 }

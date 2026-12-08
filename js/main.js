@@ -1,17 +1,26 @@
 import { normalizeCards } from "./cards.js";
-import { cpuAct, cpuFlushDecision } from "./cpu.js";
+import { cpuAct, cpuDiscardSlots, cpuFlushDecision } from "./cpu.js";
 import {
   RULES,
   beginResolution,
   bothLocked,
+  buildLatent,
   buildLine,
+  concealPower,
   createGame,
+  fillChoice,
   finishRound,
+  judgePhrase,
   lockIn,
+  needsDiscard,
+  performDiscard,
   playPeek,
   playShuffle,
+  provisionalRange,
   respondFlush,
+  timeBonus,
 } from "./engine.js";
+import { playSfx } from "./sfx.js";
 
 const app = document.querySelector("#app");
 const TIER_CLASS = {
@@ -38,9 +47,23 @@ let dealSeq = 0;
 let flareOn = false;
 let known = [null, null];
 let inspectTimer = null;
+let latent = null;
+let marks = {};
+let powerPhase = "";
+let turnStart = 0;
+let turnKey = "";
+let turnTick = 0;
+let discardPick = blankDrop();
+let appraiseItems = [];
+let appraiseCursor = 0;
+let appraiseAnswers = {};
 
 function blankPick() {
   return { nani: null, dou: [], noun: null, boost: false, extra: false };
+}
+
+function blankDrop() {
+  return { nani: [], dou: [], meishi: [] };
 }
 
 function esc(value) {
@@ -51,6 +74,11 @@ function esc(value) {
 
 function formatScore(score) {
   return score < 0 ? `−${Math.abs(score)}` : String(score);
+}
+
+function combatText(play) {
+  const power = play.score * RULES.scale + (play.score > 0 ? play.timeBonus || 0 : 0);
+  return formatScore(power);
 }
 
 app.addEventListener("change", (event) => {
@@ -64,9 +92,10 @@ app.addEventListener("click", (event) => {
   const action = button.dataset.action;
   if (action === "start") start(button.dataset.mode);
   else if (action === "open") {
-    screen = "build";
+    screen = needsDiscard(state, state.builder) ? "discard" : "build";
+    if (screen === "discard") discardPick = blankDrop();
     render();
-  }   else if (action === "inspect") queueInspect(button.dataset.key);
+  } else if (action === "inspect") queueInspect(button.dataset.key);
   else if (action === "commit") playKey(button.dataset.key);
   else if (action === "close-detail") {
     detail = null;
@@ -75,6 +104,13 @@ app.addEventListener("click", (event) => {
     deal = null;
     render();
   } else if (action === "confirm") confirm();
+  else if (action === "discard-mark") toggleDiscard(button.dataset.frame, Number(button.dataset.slot));
+  else if (action === "discard-go") finishDiscard();
+  else if (action === "appraise") openAppraise();
+  else if (action === "stretch") chooseAppraise("stretch", button.dataset.value);
+  else if (action === "risk") chooseAppraise("risk", button.dataset.value);
+  else if (action === "appraise-undo") undoAppraise();
+  else if (action === "appraise-export") exportAppraise();
   else if (action === "dismiss-peek") {
     state.notice = null;
     render();
@@ -250,6 +286,13 @@ async function boot() {
     ]);
     cards = normalizeCards(await cardRes.json());
     scores = await scoreRes.json();
+    try {
+      const latentRes = await fetch("data/latent.json");
+      marks = latentRes.ok ? (await latentRes.json()).marks || {} : {};
+    } catch {
+      marks = {};
+    }
+    latent = buildLatent(cards, scores, marks);
     synergy = await synergyRes.json();
     magic = await magicRes.json();
     magicName = Object.fromEntries(magic.cards.map((card) => [card.id, card]));
@@ -264,7 +307,9 @@ async function boot() {
 function render() {
   if (screen === "title") return renderTitle();
   if (screen === "pass" || screen === "flush-pass") return renderPass();
+  if (screen === "discard") return renderDiscard();
   if (screen === "build") return renderBuild();
+  if (screen === "appraise") return renderAppraise();
   if (screen === "reveal") return renderReveal();
   if (screen === "flush") return renderFlush();
   if (screen === "end") return renderEnd();
@@ -292,6 +337,10 @@ function renderTitle() {
           <span class="btn-title">審査員トレーニング</span>
           <span class="btn-sub">呼び名を見て、段階だけ選ぶ</span>
         </button>
+        <button type="button" class="mode" data-action="appraise">
+          <span class="btn-title">フレーズ査定</span>
+          <span class="btn-sub">一語ずつ、伸びしろとアウトしやすさ</span>
+        </button>
       </div>
       <div class="names">
         <label>上の名前<input id="name-a" type="text" maxlength="12" value="あなた"></label>
@@ -302,8 +351,8 @@ function renderTitle() {
       <details>
         <summary>卓のきまり</summary>
         <ul class="rules">
-          <li>体力 ${RULES.hp}。ラウンドは ${RULES.rounds}。</li>
-          <li>手札は何が ${RULES.nani}、どうなってる ${RULES.dou}、名詞 ${RULES.meishi}。魔法は最大 ${RULES.magicMax}（最初は1枚）。</li>
+          <li>体力 ${RULES.hp}。戦闘力は点数の ${RULES.scale} 倍。ラウンドは ${RULES.rounds}。持ち時間は ${RULES.turnSeconds} 秒。</li>
+          <li>手札は何が ${RULES.nani}、どうなってる ${RULES.dou}、名詞 ${RULES.meishi}。出したあとは捨てて引き直せる。魔法は最大 ${RULES.magicMax}。</li>
           <li>高い点の側がラウンドを取り、その点数が相手のダメージ。同点はダメージなし。</li>
           <li>完全アウトは、自分の体力が減る。意味不明は点数0で、誰の体力も減らない。</li>
           <li>ブーストは勝ちで2倍、負けでその2倍を自分から。</li>
@@ -349,7 +398,12 @@ function openBuilder() {
     state.builder = 0;
   }
   pick = blankPick();
-  screen = state.mode === "hotseat" ? "pass" : "build";
+  if (state.mode === "cpu" && needsDiscard(state, 1)) {
+    performDiscard(state, 1, cpuDiscardSlots(state.hands[1], cards));
+  }
+  if (state.mode === "hotseat") screen = "pass";
+  else screen = needsDiscard(state, 0) ? "discard" : "build";
+  if (screen === "discard") discardPick = blankDrop();
   render();
 }
 
@@ -370,10 +424,12 @@ function renderPass() {
 function renderBuild() {
   const player = state.builder;
   prepareDeal(player);
-  const mine = handEntries(player);
+  startTurnClock();
+  const hand = state.hands[player];
   const foe = opponentBacks(1 - player);
   const flare = flareOn ? `<div class="flare-burst" data-testid="flare"></div>` : "";
   flareOn = false;
+  const power = powerBanner();
   app.innerHTML = `
     <header class="mast">
       <p class="kicker">第 ${state.roundsPlayed + 1} ラウンド</p>
@@ -384,7 +440,14 @@ function renderBuild() {
       <div class="fan opp-fan">${foe.map((card, index) => opponentBack(card, index, foe.length)).join("")}</div>
     </section>
     <section class="scoreboard">${fighter(1 - player)}${fighter(player)}</section>
-    <div class="fan own-fan" data-testid="fan">${mine.map((entry, index) => fanCard(entry, index, mine.length)).join("")}</div>
+    ${timerHtml()}
+    ${power.html}
+    <div class="hand-rows" data-testid="fan">
+      ${rowHtml("何が", "nani", hand.nani)}
+      ${rowHtml("どうなってる", "dou", hand.dou)}
+      ${rowHtml("名詞", "noun", hand.meishi)}
+    </div>
+    ${magicHtml(hand)}
     <footer class="dock">
       <p class="composed ${previewGekiatsu() ? "ignite" : ""} ${pick.extra ? "burning" : ""}" data-testid="preview">${esc(previewText())}</p>
       <button type="button" class="primary" data-action="confirm" ${ready() ? "" : "disabled"}>この呼び名で伺う</button>
@@ -393,14 +456,139 @@ function renderBuild() {
     ${peekHtml()}
     ${dealHtml()}
     ${flare}`;
+  notePower(power.phase);
+}
+
+function rowHtml(label, frame, list) {
+  const cardsHtml = list.map((index, slot) => rowCard(frame, index, slot)).join("");
+  return `<section class="hand-row"><h2>${label}</h2><div class="cards">${cardsHtml}</div></section>`;
+}
+
+function rowCard(frame, index, slot) {
+  const entry = { frame: frame === "noun" ? "noun" : frame, index, slot, key: `${frame}:${slot}` };
+  const selected = cardSelected(entry);
+  if (frame === "magic") return "";
+  const card = frame === "nani" ? cards.nani[index] : frame === "dou" ? cards.dou[index] : cards.meishi[index];
+  const hot = card.gekiatsu ? (frame === "dou" ? "dou-hot" : "gekiatsu") : "";
+  const pip = frame === "nani" ? "何" : frame === "dou" ? "どう" : "名";
+  return `<button type="button" class="card row-card ${hot} ${selected ? "selected" : ""}" data-action="inspect" data-key="${entry.key}" data-kind="${frame === "noun" ? "noun" : frame}" data-index="${index}" data-slot="${slot}" aria-pressed="${selected}">
+    <span class="pip">${pip}</span>
+    ${card.gekiatsu ? '<span class="flame">激アツ</span>' : ""}
+    <span class="card-text">${esc(card.text)}</span>
+  </button>`;
+}
+
+function magicHtml(hand) {
+  if (!hand.magic.length) return "";
+  return `<div class="magic-row">${hand.magic.map((id, slot) => magicCard({ frame: "magic", id, slot, key: `magic:${slot}` }, "", cardSelected({ frame: "magic", id }))).join("")}</div>`;
+}
+
+function selectedKinds() {
+  const kinds = [];
+  if (pick.nani != null) kinds.push("nani");
+  if (pick.dou.length) kinds.push("dou");
+  if (pick.noun != null) kinds.push("noun");
+  return kinds;
+}
+
+function currentJudged() {
+  if (pick.nani == null || pick.noun == null || pick.dou.length === 0) return null;
+  return judgePhrase(cards, scores, synergy, pick.nani, pick.dou, pick.noun);
+}
+
+function powerBanner() {
+  const kinds = selectedKinds();
+  const bonus = timeBonus(secondsLeft());
+  if (kinds.length >= 3) {
+    const judged = currentJudged();
+    const label = concealPower(judged.score, bonus);
+    const phase = label === "？？？" ? "secret" : "number";
+    return {
+      phase,
+      html: `<section class="power-banner zap" data-testid="power" data-phase="${phase}"><p class="kicker">確定の戦闘力</p><p class="power-num">${label}</p></section>`,
+    };
+  }
+  if (kinds.length === 2) {
+    const range = provisionalRange(kinds.map((kind) => latentOf(kind)));
+    return {
+      phase: "range",
+      html: `<section class="power-banner zap" data-testid="power" data-phase="range"><p class="kicker">仮の戦闘力</p><p class="power-num">${range.low}〜${range.high}</p></section>`,
+    };
+  }
+  return { phase: "idle", html: `<section class="power-banner" data-testid="power" data-phase="idle"><p class="kicker">戦闘力</p><p class="power-num">—</p></section>` };
+}
+
+function latentOf(kind) {
+  const index = kind === "nani" ? pick.nani : kind === "noun" ? pick.noun : pick.dou[0];
+  const list = latent[kind === "noun" ? "meishi" : kind];
+  return list[index];
+}
+
+function notePower(phase) {
+  if (phase === powerPhase) return;
+  powerPhase = phase;
+  if (phase === "range") playSfx("power-provisional");
+  if (phase === "number") playSfx("power-confirm");
+  if (phase === "secret") playSfx("power-secret");
+}
+
+function secondsLeft() {
+  if (!turnStart) return RULES.turnSeconds;
+  return Math.max(0, RULES.turnSeconds - (performance.now() - turnStart) / 1000);
+}
+
+function timerHtml() {
+  const bonus = timeBonus(secondsLeft());
+  return `<div class="timer-block">
+    <div class="timer-bar"><div data-testid="timer-fill" style="width:${(secondsLeft() / RULES.turnSeconds) * 100}%"></div></div>
+    <p class="turn" data-testid="bonus-now">残りボーナス +${bonus}</p>
+  </div>`;
+}
+
+function startTurnClock() {
+  const key = `${state.roundsPlayed}:${state.builder}`;
+  if (turnKey === key) return;
+  turnKey = key;
+  turnStart = performance.now();
+  window.clearTimeout(turnTick);
+  const tick = () => {
+    if (screen !== "build" || turnKey !== key) return;
+    const left = secondsLeft();
+    const fill = document.querySelector("[data-testid=timer-fill]");
+    if (fill) fill.style.width = `${(left / RULES.turnSeconds) * 100}%`;
+    const label = document.querySelector("[data-testid=bonus-now]");
+    if (label) label.textContent = `残りボーナス +${timeBonus(left)}`;
+    const power = document.querySelector("[data-testid=power]");
+    if (power?.dataset.phase === "number") {
+      const judged = currentJudged();
+      const num = power.querySelector(".power-num");
+      if (judged && num) num.textContent = concealPower(judged.score, timeBonus(left));
+    }
+    if (left <= 0) {
+      timeoutPlay();
+      return;
+    }
+    turnTick = window.setTimeout(tick, 200);
+  };
+  turnTick = window.setTimeout(tick, 200);
+}
+
+function timeoutPlay() {
+  playSfx("time-up");
+  const filled = fillChoice(state.hands[state.builder], pick, state.rng);
+  pick.nani = filled.nani;
+  pick.dou = filled.dou;
+  pick.noun = filled.noun;
+  pick.extra = filled.extra && state.hands[state.builder].magic.includes("extra");
+  confirm(0);
 }
 
 function handEntries(player) {
   const hand = state.hands[player];
   const entries = [];
-  for (const index of hand.nani) entries.push({ frame: "nani", index, key: `nani:${index}` });
-  for (const index of hand.dou) entries.push({ frame: "dou", index, key: `dou:${index}` });
-  for (const index of hand.meishi) entries.push({ frame: "noun", index, key: `noun:${index}` });
+  hand.nani.forEach((index, slot) => entries.push({ frame: "nani", index, slot, key: `nani:${slot}` }));
+  hand.dou.forEach((index, slot) => entries.push({ frame: "dou", index, slot, key: `dou:${slot}` }));
+  hand.meishi.forEach((index, slot) => entries.push({ frame: "noun", index, slot, key: `noun:${slot}` }));
   hand.magic.forEach((id, slot) => entries.push({ frame: "magic", id, slot, key: `magic:${slot}` }));
   return entries;
 }
@@ -742,7 +930,7 @@ function peekHtml() {
   return `<div class="sheet" data-testid="peek">
     <div class="sheet-card">
       <h2>のぞき見</h2>
-      <p>相手の${esc(card.frame)}が、一枚見えました。</p>
+      <p>相手の${esc(card.frame)}${card.frame.endsWith("が") ? "" : "が"}、一枚見えました。</p>
       <p class="peek-card ${card.gekiatsu ? "ignite" : ""}">${esc(card.text)}</p>
       <button type="button" class="primary" data-action="dismiss-peek">閉じる</button>
     </div>
@@ -769,14 +957,17 @@ function useImmediate(id) {
   render();
 }
 
-function confirm() {
+function confirm(bonusOverride) {
   if (!ready()) return;
+  window.clearTimeout(turnTick);
+  const bonus = bonusOverride == null ? timeBonus(secondsLeft()) : bonusOverride;
   lockIn(state, state.builder, {
     nani: pick.nani,
     dou: pick.dou.slice(),
     noun: pick.noun,
     extra: pick.extra,
     boost: pick.boost,
+    timeBonus: bonus,
   });
   pick = blankPick();
   if (state.mode === "cpu") {
@@ -804,12 +995,12 @@ function renderReveal() {
       <p class="who">${esc(state.names[play.player])}${play.boost ? " ・ブースト" : ""}${play.extra ? " ・エクストラ" : ""}</p>
       <p class="composed ${play.gekiatsu ? "ignite" : ""} ${play.extra ? "burning" : ""}" data-testid="line-${play.player}">${esc(play.line)}</p>
       <p class="stamp ${TIER_CLASS[play.tier]}" data-testid="tier-${play.player}">${esc(play.tier)}</p>
-      <p class="score-num ${TIER_CLASS[play.tier]}" data-testid="score-${play.player}">${formatScore(play.score)}</p>
+      <p class="score-num ${TIER_CLASS[play.tier]}" data-testid="score-${play.player}">${combatText(play)}</p>
       <p data-testid="comment-${play.player}">${esc(play.comment)}</p>
     </article>`).join("");
   const plan = pending.flushed
     ? "八切りが入り、このラウンドのダメージはありません。"
-    : `予定のダメージ　${esc(state.names[0])} −${pending.damage[0]}　／　${esc(state.names[1])} −${pending.damage[1]}`;
+    : `予定の戦闘力　${esc(state.names[0])} −${pending.damage[0]}　／　${esc(state.names[1])} −${pending.damage[1]}`;
   app.innerHTML = `
     <section class="duel" data-testid="reveal">
       <p class="kicker">AI紳士審査員</p>
@@ -855,11 +1046,167 @@ function answerFlush(use) {
   afterReveal();
 }
 
+function renderDiscard() {
+  const player = state.builder;
+  const hand = state.hands[player];
+  const row = (label, frame, list) => `<section class="hand-row"><h2>${label}</h2><div class="cards">${list.map((index, slot) => {
+    const card = frame === "nani" ? cards.nani[index] : frame === "dou" ? cards.dou[index] : cards.meishi[index];
+    const on = discardPick[frame].includes(slot) ? "selected" : "";
+    const hot = card.gekiatsu ? (frame === "dou" ? "dou-hot" : "gekiatsu") : "";
+    return `<button type="button" class="card row-card ${hot} ${on}" data-action="discard-mark" data-frame="${frame}" data-slot="${slot}">${esc(card.text)}</button>`;
+  }).join("")}</div></section>`;
+  app.innerHTML = `
+    <section class="discard" data-testid="discard">
+      <p class="kicker">捨てて引き直す</p>
+      <h1>${esc(state.names[player])}</h1>
+      <p>いらないカードを選ぶ。同じ種類が補充され、何が・どうなってる・名詞は3枚に戻る。持ち時間の外です。</p>
+      ${row("何が", "nani", hand.nani)}
+      ${row("どうなってる", "dou", hand.dou)}
+      ${row("名詞", "meishi", hand.meishi)}
+      <button type="button" class="primary" data-action="discard-go">捨てて次へ</button>
+    </section>`;
+}
+
+const APPRAISE_STORE = "gca-phrase-appraisal-v1";
+
+function appraiseKey(item) {
+  return `${item.kind}:${item.text}`;
+}
+
+function loadAppraise() {
+  try {
+    const raw = localStorage.getItem(APPRAISE_STORE);
+    return raw ? JSON.parse(raw).answers || {} : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveAppraise() {
+  try {
+    localStorage.setItem(APPRAISE_STORE, JSON.stringify({ answers: appraiseAnswers }));
+  } catch {
+    /* 保存できないことがある */
+  }
+}
+
+function openAppraise() {
+  appraiseItems = [
+    ...cards.nani.map((card) => ({ kind: "nani", label: "何が", text: card.text })),
+    ...cards.dou.map((card) => ({ kind: "dou", label: card.gekiatsu ? "激アツどうなってる" : "どうなってる", text: card.text })),
+    ...cards.meishi.map((card) => ({ kind: "meishi", label: card.gekiatsu ? "激アツ名詞" : "名詞", text: card.text })),
+  ];
+  appraiseAnswers = loadAppraise();
+  const index = appraiseItems.findIndex((item) => {
+    const answer = appraiseAnswers[appraiseKey(item)];
+    return !answer?.stretch || !answer?.risk;
+  });
+  appraiseCursor = index === -1 ? appraiseItems.length : index;
+  screen = "appraise";
+  render();
+}
+
+function chooseAppraise(field, value) {
+  const item = appraiseItems[appraiseCursor];
+  if (!item) return;
+  const key = appraiseKey(item);
+  appraiseAnswers[key] = { ...(appraiseAnswers[key] || {}), [field]: value };
+  if (appraiseAnswers[key].stretch && appraiseAnswers[key].risk) appraiseCursor += 1;
+  saveAppraise();
+  render();
+}
+
+function undoAppraise() {
+  if (appraiseCursor === 0) return;
+  appraiseCursor -= 1;
+  delete appraiseAnswers[appraiseKey(appraiseItems[appraiseCursor])];
+  saveAppraise();
+  render();
+}
+
+function appraiseCode() {
+  const lines = ["GPA1"];
+  for (const item of appraiseItems) {
+    const answer = appraiseAnswers[appraiseKey(item)];
+    if (answer?.stretch && answer?.risk) lines.push(`${item.kind} ${item.text} ${answer.stretch} ${answer.risk}`);
+  }
+  return lines.join("\n");
+}
+
+async function exportAppraise() {
+  const code = appraiseCode();
+  const box = document.querySelector("#appraise-code");
+  if (box) {
+    box.hidden = false;
+    box.value = code;
+  }
+  try {
+    await navigator.clipboard.writeText(code);
+  } catch {
+    /* 画面の文字をコピーする */
+  }
+}
+
+function renderAppraise() {
+  const total = appraiseItems.length;
+  const done = appraiseItems.filter((item) => {
+    const answer = appraiseAnswers[appraiseKey(item)];
+    return answer?.stretch && answer?.risk;
+  }).length;
+  if (appraiseCursor >= total) {
+    app.innerHTML = `
+      <section class="title">
+        <p class="kicker">フレーズ査定</p>
+        <h1>${done} / ${total}</h1>
+        <button type="button" class="primary" data-action="appraise-export">査定を書き出す</button>
+        <textarea id="appraise-code" readonly rows="8"></textarea>
+        <button type="button" class="texty" data-action="appraise-undo">一つ戻る</button>
+        <button type="button" class="texty" data-action="title">最初に戻る</button>
+      </section>`;
+    return;
+  }
+  const item = appraiseItems[appraiseCursor];
+  const answer = appraiseAnswers[appraiseKey(item)] || {};
+  const choices = (field, values) => values.map((value) => `<button type="button" class="train-choice ${answer[field] === value ? "on" : ""}" data-action="${field}" data-value="${value}">${value}</button>`).join("");
+  app.innerHTML = `
+    <section class="train" data-testid="appraise">
+      <p class="kicker">フレーズ査定</p>
+      <p class="turn" data-testid="appraise-progress">${done} / ${total}</p>
+      <p class="hint">${esc(item.label)}</p>
+      <p class="train-phrase" data-testid="appraise-word">${esc(item.text)}</p>
+      <p class="kicker">伸びしろ</p>
+      <div class="train-buttons">${choices("stretch", ["大", "中", "小"])}</div>
+      <p class="kicker">アウトしやすさ</p>
+      <div class="train-buttons">${choices("risk", ["高", "中", "低"])}</div>
+      <button type="button" class="texty" data-action="appraise-undo" ${appraiseCursor ? "" : "disabled"}>一つ戻る</button>
+      <button type="button" class="texty" data-action="appraise-export">査定を書き出す</button>
+      <textarea id="appraise-code" readonly rows="6" hidden></textarea>
+      <button type="button" class="texty" data-action="title">中断する</button>
+    </section>`;
+}
+
+function toggleDiscard(frame, slot) {
+  const list = discardPick[frame];
+  const at = list.indexOf(slot);
+  if (at >= 0) list.splice(at, 1);
+  else list.push(slot);
+  render();
+}
+
+function finishDiscard() {
+  performDiscard(state, state.builder, discardPick);
+  discardPick = blankDrop();
+  pick = blankPick();
+  powerPhase = "";
+  screen = "build";
+  render();
+}
+
 function renderEnd() {
   const title = state.winner === "draw" ? "引き分けです" : `${esc(state.names[state.winner])}の勝ちです`;
   const rows = state.log.map((entry, index) => {
     if (entry.flushed) return `<li>第${index + 1}ラウンドは八切り。</li>`;
-    return `<li>第${index + 1}　${esc(entry.plays[0].line)}（${formatScore(entry.plays[0].score)}）／ ${esc(entry.plays[1].line)}（${formatScore(entry.plays[1].score)}）</li>`;
+    return `<li>第${index + 1}　${esc(entry.plays[0].line)}（${combatText(entry.plays[0])}）／ ${esc(entry.plays[1].line)}（${combatText(entry.plays[1])}）</li>`;
   }).join("");
   app.innerHTML = `
     <section class="end" data-testid="end">
@@ -884,7 +1231,9 @@ if (new URLSearchParams(location.search).has("e2e")) {
         magic: [...hand.magic],
       };
       pick = blankPick();
+      state.notice = null;
       screen = "build";
+      turnKey = "";
       render();
     },
   };

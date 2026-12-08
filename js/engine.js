@@ -4,14 +4,17 @@ import { douPairId, naniPairId, normalizeCards } from "./cards.js";
 import { bucketKey } from "./genre.js";
 
 export const RULES = Object.freeze({
-  hp: 30,
+  hp: 480,
   rounds: 6,
-  nani: 2,
-  dou: 2,
-  meishi: 2,
+  nani: 3,
+  dou: 3,
+  meishi: 3,
   magicMax: 2,
   boost: 2,
-  flushAt: 8,
+  flushAt: 80,
+  scale: 10,
+  turnSeconds: 30,
+  discardSeconds: 15,
 });
 
 export const DUD_COMMENT = "意味がつながりません。この呼び名に点数はつきません。";
@@ -30,6 +33,44 @@ function spokenComment(line, tier, noun) {
   return `${line}。際どいところを、品物の名前で合格です。`;
 }
 
+export function timeBonus(remainingSeconds) {
+  if (remainingSeconds >= 25) return 30;
+  if (remainingSeconds >= 15) return 20;
+  if (remainingSeconds >= 5) return 10;
+  return 0;
+}
+
+export function cpuThinkSeconds(rawScore) {
+  if (rawScore >= 10) return 4;
+  if (rawScore >= 7) return 8;
+  if (rawScore >= 4) return 16;
+  return 26;
+}
+
+/** 完全アウト・意味不明、およびギリギリ紳士の高得点帯は、出す前には？？？ */
+export function concealPower(rawScore, bonus = 0) {
+  if (rawScore <= 0 || rawScore >= 11) return "？？？";
+  return String(rawScore * RULES.scale + bonus);
+}
+
+export function provisionalRange(latents) {
+  const low = Math.round(latents.reduce((sum, item) => sum + item.min, 0) / latents.length);
+  const high = Math.round(latents.reduce((sum, item) => sum + item.max, 0) / latents.length);
+  const floor = Math.max(20, Math.min(low, high - 40));
+  return { low: floor, high: Math.max(floor + 40, high) };
+}
+
+export function tuneLatent(base, mark) {
+  let min = base.min;
+  let max = base.max;
+  if (mark?.stretch === "大") max = Math.max(max, 140);
+  if (mark?.stretch === "小") max = Math.min(max, min + 30);
+  if (mark?.risk === "高") min = Math.min(min, 20);
+  if (mark?.risk === "低") min = Math.max(min, Math.min(max - 20, 60));
+  if (max < min + 20) max = min + 20;
+  return { min, max };
+}
+
 export function tierOf(score) {
   if (score === 0) return "意味不明";
   if (score < 0) return "完全アウト";
@@ -46,8 +87,48 @@ export function buildLine(cards, naniIndex, douIndexes, nounIndex) {
   return `${nani}${states[0]}${noun}`;
 }
 
-export function phraseHasGekiatsu(cards, nounIndex) {
-  return cards.meishi[nounIndex].gekiatsu;
+export function phraseHasGekiatsu(cards, douIndexes, nounIndex) {
+  return cards.meishi[nounIndex].gekiatsu || douIndexes.some((index) => cards.dou[index].gekiatsu);
+}
+
+function resolveDouRow(cards, scores, douIndex, nounIndex) {
+  const card = cards.dou[douIndex];
+  const direct = scores.entries[douPairId(douIndex, nounIndex)];
+  const aliasText = card.text === "硬くなった" ? "太くて硬い" : "湿ってる";
+  const alias = cards.dou.findIndex((item) => item.text === aliasText);
+  const source = direct || (alias >= 0 ? scores.entries[douPairId(alias, nounIndex)] : null);
+  if (!source) throw new Error(`採点表に ${card.text} がありません`);
+  if (!card.gekiatsu) return source;
+  const next = { ...source };
+  if (next.score < 0) next.score = Math.max(-12, next.score - 1);
+  else if (next.score > 0 && next.score <= 4) next.score = -8;
+  else if (next.score > 4) next.score = Math.min(12, next.score + 1);
+  next.tier = tierOf(next.score);
+  return next;
+}
+
+function positiveSpan(values) {
+  const plus = values.filter((score) => score > 0).map((score) => score * RULES.scale);
+  if (plus.length === 0) return { min: 40, max: 100 };
+  return { min: Math.min(...plus), max: Math.max(...plus) };
+}
+
+export function buildLatent(cards, scores, marks = {}) {
+  const nouns = cards.meishi.length;
+  const pack = (kind, valuesFor) => cards[kind].map((card, index) => {
+    const span = positiveSpan(valuesFor(index));
+    if (card.gekiatsu && kind === "dou") {
+      span.max = Math.min(160, span.max + 40);
+      span.min = Math.min(span.min, 30);
+    }
+    const tuned = tuneLatent(span, marks[`${kind}:${card.text}`]);
+    return { text: card.text, ...tuned };
+  });
+  return {
+    nani: pack("nani", (index) => Array.from({ length: nouns }, (_, noun) => scores.nani[naniPairId(index, noun)]?.score ?? 0)),
+    dou: pack("dou", (index) => Array.from({ length: nouns }, (_, noun) => resolveDouRow(cards, scores, index, noun).score)),
+    meishi: pack("meishi", (index) => cards.dou.map((_, dou) => resolveDouRow(cards, scores, dou, index).score)),
+  };
 }
 
 export function fillTemplate(template, cards, naniIndex, douIndexes, nounIndex) {
@@ -102,7 +183,7 @@ function addedSynergy(synergy, naniIndex, douIndexes) {
 export function judgePhrase(cards, scores, synergy, naniIndex, douIndexes, nounIndex, tsukkomi = null, rng = Math.random) {
   const parts = [
     pairRow(scores.nani, naniPairId(naniIndex, nounIndex)),
-    ...douIndexes.map((index) => pairRow(scores.entries, douPairId(index, nounIndex))),
+    ...douIndexes.map((index) => resolveDouRow(cards, scores, index, nounIndex)),
   ];
   const syn = addedSynergy(synergy, naniIndex, douIndexes);
   let score;
@@ -124,25 +205,46 @@ export function judgePhrase(cards, scores, synergy, naniIndex, douIndexes, nounI
     score,
     tier,
     genre: parts[0].genre,
-    gekiatsu: phraseHasGekiatsu(cards, nounIndex) && score > 0,
+    gekiatsu: phraseHasGekiatsu(cards, douIndexes, nounIndex) && score > 0,
     comment: spokenComment(line, tier, noun),
   };
   judged.comment = pickComment(judged, tsukkomi, cards, naniIndex, douIndexes, nounIndex, rng);
   return judged;
 }
 
+function strike(play) {
+  const base = play.score * RULES.scale;
+  if (play.score <= 0) return base;
+  return base * (play.boost ? RULES.boost : 1) + (play.timeBonus || 0);
+}
+
 export function computeDamage(playA, playB) {
   const damage = [0, 0];
-  if (playA.score < 0) damage[0] += -playA.score;
-  if (playB.score < 0) damage[1] += -playB.score;
+  if (playA.score < 0) damage[0] += -playA.score * RULES.scale;
+  if (playB.score < 0) damage[1] += -playB.score * RULES.scale;
   if (playA.score > playB.score && playA.score > 0) {
-    damage[1] += playA.score * (playA.boost ? RULES.boost : 1);
-    if (playB.boost && playB.score > 0) damage[1] += playB.score * RULES.boost;
+    damage[1] += strike(playA);
+    if (playB.boost && playB.score > 0) damage[1] += playB.score * RULES.scale * RULES.boost;
   } else if (playB.score > playA.score && playB.score > 0) {
-    damage[0] += playB.score * (playB.boost ? RULES.boost : 1);
-    if (playA.boost && playA.score > 0) damage[0] += playA.score * RULES.boost;
+    damage[0] += strike(playB);
+    if (playA.boost && playA.score > 0) damage[0] += playA.score * RULES.scale * RULES.boost;
   }
   return damage;
+}
+
+export function fillChoice(hand, pick, rng = Math.random) {
+  const roll = (list) => list[Math.floor(rng() * list.length)];
+  const nani = pick.nani != null && hand.nani.includes(pick.nani) ? pick.nani : roll(hand.nani);
+  const dou = [];
+  for (const index of pick.dou || []) {
+    if (hand.dou.includes(index) && !dou.includes(index)) dou.push(index);
+  }
+  const want = pick.extra ? 2 : 1;
+  const pool = hand.dou.filter((index) => !dou.includes(index));
+  while (dou.length < want && pool.length) dou.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+  const noun = pick.noun != null && hand.meishi.includes(pick.noun) ? pick.noun : roll(hand.meishi);
+  const extra = !!pick.extra && dou.length >= 2;
+  return { nani, dou: extra ? dou.slice(0, 2) : dou.slice(0, 1), noun, extra, boost: !!pick.boost };
 }
 
 function shuffle(list, rng) {
@@ -181,7 +283,7 @@ function refill(state, player) {
 export function createGame({ mode = "cpu", names, rng = Math.random, cards, magic }) {
   const decks = {
     nani: shuffle(cards.nani.map((_, index) => index), rng),
-    dou: shuffle(cards.dou.map((_, index) => index), rng),
+    dou: shuffle(cards.dou.flatMap((card, index) => (card.gekiatsu ? [index] : [index, index])), rng),
     meishi: shuffle(cards.meishi.map((_, index) => index), rng),
     magic: shuffle(magic.cards.flatMap((card) => Array(card.copies).fill(card.id)), rng),
   };
@@ -202,6 +304,7 @@ export function createGame({ mode = "cpu", names, rng = Math.random, cards, magi
     winner: null,
     log: [],
     notice: null,
+    discarded: [true, true],
   };
   for (const player of [0, 1]) {
     drawTo(state, player, "nani", RULES.nani);
@@ -296,7 +399,26 @@ export function lockIn(state, player, choice) {
     noun: choice.noun,
     extra: !!choice.extra,
     boost: !!choice.boost,
+    timeBonus: choice.timeBonus || 0,
   };
+}
+
+export function needsDiscard(state, player) {
+  return state.roundsPlayed > 0 && !state.discarded[player];
+}
+
+export function performDiscard(state, player, dropped) {
+  for (const frame of ["nani", "dou", "meishi"]) {
+    const slots = [...(dropped[frame] || [])].sort((a, b) => b - a);
+    for (const slot of slots) {
+      const index = state.hands[player][frame][slot];
+      if (index == null) continue;
+      state.hands[player][frame].splice(slot, 1);
+      state.discards[frame].push(index);
+    }
+  }
+  refill(state, player);
+  state.discarded[player] = true;
 }
 
 export function bothLocked(state) {
@@ -307,7 +429,13 @@ export function beginResolution(state, cards, scores, synergy, tsukkomi = null) 
   const plays = [0, 1].map((player) => {
     const lock = state.locked[player];
     const judged = judgePhrase(cards, scores, synergy, lock.nani, lock.dou, lock.noun, tsukkomi, state.rng);
-    return { player, ...judged, boost: lock.boost, extra: lock.extra };
+    return {
+      player,
+      ...judged,
+      boost: lock.boost,
+      extra: lock.extra,
+      timeBonus: judged.score > 0 ? lock.timeBonus || 0 : 0,
+    };
   });
   const damage = computeDamage(plays[0], plays[1]);
   const flushQueue = [0, 1]
@@ -374,6 +502,7 @@ export function finishRound(state) {
   state.pending = null;
   state.notice = null;
   state.roundsPlayed += 1;
+  state.discarded = [false, false];
   settle(state);
   if (!state.over) {
     for (const player of [0, 1]) refill(state, player);
