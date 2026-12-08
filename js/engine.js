@@ -1,6 +1,7 @@
-/** 何が＋どうなってる＋名詞の対局。ペア点は事前の表で、三節はここで合成する。 */
+/** 何が＋どうなってる＋名詞の対局。判定はノットエレガントゲージ（js/gauge.js）で、意味不明だけ採点表で決める。 */
 
 import { douPairId, naniPairId, normalizeCards } from "./cards.js";
+import { GAUGE, funOfWords, gaugeOfWords, wordsOfPick } from "./gauge.js";
 import { bucketKey } from "./genre.js";
 
 export const RULES = Object.freeze({
@@ -12,7 +13,14 @@ export const RULES = Object.freeze({
   magicMax: 2,
   boost: 2,
   flushAt: 80,
-  scale: 10,
+  /** 戦闘力 = powerBase + ゲージ + 危険ゾーン(70〜100)の上乗せ + 面白さ。 */
+  powerBase: 20,
+  dangerBonus: 1,
+  funCap: 30,
+  /** 完全アウトの自爆 = outBase + (ゲージ − 100) × outSlope、最大 outMax。 */
+  outBase: 80,
+  outSlope: 2,
+  outMax: 140,
   turnSeconds: 30,
   discardSeconds: 15,
 });
@@ -27,7 +35,7 @@ const SPECIAL = {
 function spokenComment(line, tier, noun) {
   if (SPECIAL[line]) return SPECIAL[line];
   if (tier === "意味不明") return DUD_COMMENT;
-  if (tier === "完全アウト") return `${noun}では品物の名前が着地しません。期待だけ残して、自爆です。`;
+  if (tier === "完全アウト") return `${noun}では品物の名前が着地しません。ゲージが振り切れて、自爆です。`;
   if (tier === "健全すぎ") return `${line}。最初から穏当なので、点は伸びません。`;
   if (tier === "ほのかに際どい") return `${line}。少し際どくて、品物で着地しました。`;
   return `${line}。際どいところを、品物の名前で合格です。`;
@@ -40,43 +48,37 @@ export function timeBonus(remainingSeconds) {
   return 0;
 }
 
-export function cpuThinkSeconds(rawScore) {
-  if (rawScore >= 10) return 4;
-  if (rawScore >= 7) return 8;
-  if (rawScore >= 4) return 16;
+/** コンピュータの考える時間。強い手ほど早く決まる。 */
+export function cpuThinkSeconds(power) {
+  if (power >= 130) return 4;
+  if (power >= 100) return 8;
+  if (power >= 70) return 16;
   return 26;
 }
 
-/** 完全アウト・意味不明、およびギリギリ紳士の高得点帯は、出す前には？？？ */
-export function concealPower(rawScore, bonus = 0) {
-  if (rawScore <= 0 || rawScore >= 11) return "？？？";
-  return String(rawScore * RULES.scale + bonus);
+/** ゲージ（0〜100）と面白さから戦闘力。ゲージが高いほど強く、70 からは上乗せが付く。 */
+export function gaugePower(gauge, fun = 0) {
+  const g = Math.max(0, Math.min(GAUGE.max, gauge));
+  const danger = Math.max(0, g - GAUGE.dangerFrom) * RULES.dangerBonus;
+  const funBonus = Math.max(-RULES.funCap / 2, Math.min(RULES.funCap, fun));
+  return Math.round(RULES.powerBase + g + danger + funBonus);
 }
 
-export function provisionalRange(latents) {
-  const low = Math.round(latents.reduce((sum, item) => sum + item.min, 0) / latents.length);
-  const high = Math.round(latents.reduce((sum, item) => sum + item.max, 0) / latents.length);
-  const floor = Math.max(20, Math.min(low, high - 40));
-  return { low: floor, high: Math.max(floor + 40, high) };
+export function outDamage(gauge) {
+  return Math.round(Math.min(RULES.outMax, RULES.outBase + Math.max(0, gauge - GAUGE.max) * RULES.outSlope));
 }
 
-export function tuneLatent(base, mark) {
-  let min = base.min;
-  let max = base.max;
-  if (mark?.stretch === "大") max = Math.max(max, 140);
-  if (mark?.stretch === "小") max = Math.min(max, min + 30);
-  if (mark?.risk === "高") min = Math.min(min, 20);
-  if (mark?.risk === "低") min = Math.max(min, Math.min(max - 20, 60));
-  if (max < min + 20) max = min + 20;
-  return { min, max };
+/** 出す前の表示。危険ゾーン（70〜）と意味不明は？？？。 */
+export function concealPower(judged, bonus = 0) {
+  if (!judged || judged.dud || judged.gauge >= GAUGE.dangerFrom) return "？？？";
+  return String(judged.power + bonus);
 }
 
-export function tierOf(score) {
-  if (score === 0) return "意味不明";
-  if (score < 0) return "完全アウト";
-  if (score <= 4) return "健全すぎ";
-  if (score <= 7) return "ほのかに際どい";
-  return "ギリギリ紳士";
+export function tierOfGauge(gauge) {
+  if (gauge > GAUGE.max) return "完全アウト";
+  if (gauge >= 85) return "ギリギリ紳士";
+  if (gauge >= 50) return "ほのかに際どい";
+  return "健全すぎ";
 }
 
 export function buildLine(cards, naniIndex, douIndexes, nounIndex) {
@@ -91,44 +93,16 @@ export function phraseHasGekiatsu(cards, douIndexes, nounIndex) {
   return cards.meishi[nounIndex].gekiatsu || douIndexes.some((index) => cards.dou[index].gekiatsu);
 }
 
-function resolveDouRow(cards, scores, douIndex, nounIndex) {
+/** 採点表の どうなってる×名詞。濡れた・硬くなった は近い語の行を借りる。 */
+function douRow(cards, scores, douIndex, nounIndex) {
   const card = cards.dou[douIndex];
   const direct = scores.entries[douPairId(douIndex, nounIndex)];
+  if (direct) return direct;
   const aliasText = card.text === "硬くなった" ? "太くて硬い" : "湿ってる";
   const alias = cards.dou.findIndex((item) => item.text === aliasText);
-  const source = direct || (alias >= 0 ? scores.entries[douPairId(alias, nounIndex)] : null);
+  const source = alias >= 0 ? scores.entries[douPairId(alias, nounIndex)] : null;
   if (!source) throw new Error(`採点表に ${card.text} がありません`);
-  if (!card.gekiatsu) return source;
-  const next = { ...source };
-  if (next.score < 0) next.score = Math.max(-12, next.score - 1);
-  else if (next.score > 0 && next.score <= 4) next.score = -8;
-  else if (next.score > 4) next.score = Math.min(12, next.score + 1);
-  next.tier = tierOf(next.score);
-  return next;
-}
-
-function positiveSpan(values) {
-  const plus = values.filter((score) => score > 0).map((score) => score * RULES.scale);
-  if (plus.length === 0) return { min: 40, max: 100 };
-  return { min: Math.min(...plus), max: Math.max(...plus) };
-}
-
-export function buildLatent(cards, scores, marks = {}) {
-  const nouns = cards.meishi.length;
-  const pack = (kind, valuesFor) => cards[kind].map((card, index) => {
-    const span = positiveSpan(valuesFor(index));
-    if (card.gekiatsu && kind === "dou") {
-      span.max = Math.min(160, span.max + 40);
-      span.min = Math.min(span.min, 30);
-    }
-    const tuned = tuneLatent(span, marks[`${kind}:${card.text}`]);
-    return { text: card.text, ...tuned };
-  });
-  return {
-    nani: pack("nani", (index) => Array.from({ length: nouns }, (_, noun) => scores.nani[naniPairId(index, noun)]?.score ?? 0)),
-    dou: pack("dou", (index) => Array.from({ length: nouns }, (_, noun) => resolveDouRow(cards, scores, index, noun).score)),
-    meishi: pack("meishi", (index) => cards.dou.map((_, dou) => resolveDouRow(cards, scores, dou, index).score)),
-  };
+  return source;
 }
 
 export function fillTemplate(template, cards, naniIndex, douIndexes, nounIndex) {
@@ -159,53 +133,37 @@ function pairRow(table, id) {
   return row;
 }
 
-function addedSynergy(synergy, naniIndex, douIndexes) {
-  let syn = 0;
-  for (const dou of douIndexes) {
-    const key = `w${String(naniIndex + 1).padStart(2, "0")}-d${String(dou + 1).padStart(2, "0")}`;
-    syn += synergy.naniDou[key] ?? 0;
-  }
-  if (douIndexes.length === 2) {
-    const a = Math.min(douIndexes[0], douIndexes[1]);
-    const b = Math.max(douIndexes[0], douIndexes[1]);
-    const key = `${String(a + 1).padStart(2, "0")}-${String(b + 1).padStart(2, "0")}`;
-    syn += synergy.douDou[key] ?? 0;
-  }
-  return Math.max(-2, Math.min(2, syn));
-}
-
 /**
- * 三節は、何が×名詞と、どうなってる×名詞の点数から決める。
- * どれかが完全アウトなら、より重いほう。アウトが二つ以上で相性がプラスなら、さらに 1 だけ重い（−12 まで）。
- * どれかが意味不明なら 0。ただしアウトがあるときはアウトが勝つ。
- * 全部プラスなら、高いほうに相性を足す。相性は −2 から +2。激アツはペア点数に既に入っている。
+ * 三節（エクストラで四節）の判定。tables = { cards, scores, gauge }。
+ * ゲージ = 語の weight の合計 + 組み合わせ補正（js/gauge.js）。100 を超えたら完全アウト。
+ * 超えていなくて、採点表のペアに意味不明（0 点）があれば意味不明。
+ * それ以外はゲージで段階を決め、戦闘力はゲージに連動する。
  */
-export function judgePhrase(cards, scores, synergy, naniIndex, douIndexes, nounIndex, tsukkomi = null, rng = Math.random) {
+export function judgePhrase(tables, naniIndex, douIndexes, nounIndex, tsukkomi = null, rng = Math.random) {
+  const { cards, scores, gauge: model } = tables;
   const parts = [
     pairRow(scores.nani, naniPairId(naniIndex, nounIndex)),
-    ...douIndexes.map((index) => resolveDouRow(cards, scores, index, nounIndex)),
+    ...douIndexes.map((index) => douRow(cards, scores, index, nounIndex)),
   ];
-  const syn = addedSynergy(synergy, naniIndex, douIndexes);
-  let score;
-  if (parts.some((row) => row.score < 0)) {
-    score = Math.min(...parts.map((row) => row.score));
-    const negatives = parts.filter((row) => row.score < 0).length;
-    if (negatives >= 2 && syn > 0) score = Math.max(-12, score - 1);
-  } else if (parts.some((row) => row.score === 0)) {
-    score = 0;
-  } else {
-    const best = Math.max(...parts.map((row) => row.score));
-    score = Math.max(2, Math.min(12, best + syn));
-  }
-  const tier = tierOf(score);
+  const words = wordsOfPick(cards, naniIndex, douIndexes, nounIndex);
+  const gauge = gaugeOfWords(model, words);
+  const fun = funOfWords(model, words);
+  const out = gauge > GAUGE.max;
+  const dud = !out && parts.some((row) => row.score === 0);
+  const tier = out ? "完全アウト" : dud ? "意味不明" : tierOfGauge(gauge);
+  const power = out ? -outDamage(gauge) : dud ? 0 : gaugePower(gauge, fun);
   const line = buildLine(cards, naniIndex, douIndexes, nounIndex);
   const noun = cards.meishi[nounIndex].text;
   const judged = {
     line,
-    score,
+    gauge,
+    fun,
+    out,
+    dud,
+    power,
     tier,
     genre: parts[0].genre,
-    gekiatsu: phraseHasGekiatsu(cards, douIndexes, nounIndex) && score > 0,
+    gekiatsu: phraseHasGekiatsu(cards, douIndexes, nounIndex) && power > 0,
     comment: spokenComment(line, tier, noun),
   };
   judged.comment = pickComment(judged, tsukkomi, cards, naniIndex, douIndexes, nounIndex, rng);
@@ -214,27 +172,25 @@ export function judgePhrase(cards, scores, synergy, naniIndex, douIndexes, nounI
 
 /** 勝敗の比較値。プラスの手だけタイムボーナスを足す（完全アウト・意味不明には足さない）。 */
 export function combatPower(play) {
-  const base = play.score * RULES.scale;
-  return play.score > 0 ? base + (play.timeBonus || 0) : base;
+  return play.power > 0 ? play.power + (play.timeBonus || 0) : play.power;
 }
 
 function strike(play) {
-  const base = play.score * RULES.scale;
-  return base * (play.boost ? RULES.boost : 1) + (play.timeBonus || 0);
+  return play.power * (play.boost ? RULES.boost : 1) + (play.timeBonus || 0);
 }
 
 export function computeDamage(playA, playB) {
   const damage = [0, 0];
   const powerA = combatPower(playA);
   const powerB = combatPower(playB);
-  if (playA.score < 0) damage[0] += -playA.score * RULES.scale;
-  if (playB.score < 0) damage[1] += -playB.score * RULES.scale;
-  if (powerA > powerB && playA.score > 0) {
+  if (playA.power < 0) damage[0] += -playA.power;
+  if (playB.power < 0) damage[1] += -playB.power;
+  if (powerA > powerB && playA.power > 0) {
     damage[1] += strike(playA);
-    if (playB.boost && playB.score > 0) damage[1] += playB.score * RULES.scale * RULES.boost;
-  } else if (powerB > powerA && playB.score > 0) {
+    if (playB.boost && playB.power > 0) damage[1] += playB.power * RULES.boost;
+  } else if (powerB > powerA && playB.power > 0) {
     damage[0] += strike(playB);
-    if (playA.boost && playA.score > 0) damage[0] += playA.score * RULES.scale * RULES.boost;
+    if (playA.boost && playA.power > 0) damage[0] += playA.power * RULES.boost;
   }
   return damage;
 }
@@ -287,7 +243,7 @@ function refill(state, player) {
   }
 }
 
-export function createGame({ mode = "cpu", names, rng = Math.random, cards, magic }) {
+export function createGame({ mode = "cpu", names, rng = Math.random, cards, magic, cpuLevel = "普通" }) {
   const decks = {
     nani: shuffle(cards.nani.map((_, index) => index), rng),
     dou: shuffle(cards.dou.flatMap((card, index) => (card.gekiatsu ? [index] : [index, index])), rng),
@@ -297,6 +253,7 @@ export function createGame({ mode = "cpu", names, rng = Math.random, cards, magi
   const hands = [emptyHand(), emptyHand()];
   const state = {
     mode,
+    cpuLevel,
     names: names || (mode === "cpu" ? ["あなた", "コンピュータ紳士"] : ["紳士A", "紳士B"]),
     rng,
     hp: [RULES.hp, RULES.hp],
@@ -432,16 +389,16 @@ export function bothLocked(state) {
   return state.locked[0] && state.locked[1];
 }
 
-export function beginResolution(state, cards, scores, synergy, tsukkomi = null) {
+export function beginResolution(state, tables, tsukkomi = null) {
   const plays = [0, 1].map((player) => {
     const lock = state.locked[player];
-    const judged = judgePhrase(cards, scores, synergy, lock.nani, lock.dou, lock.noun, tsukkomi, state.rng);
+    const judged = judgePhrase(tables, lock.nani, lock.dou, lock.noun, tsukkomi, state.rng);
     return {
       player,
       ...judged,
       boost: lock.boost,
       extra: lock.extra,
-      timeBonus: judged.score > 0 ? lock.timeBonus || 0 : 0,
+      timeBonus: judged.power > 0 ? lock.timeBonus || 0 : 0,
     };
   });
   const damage = computeDamage(plays[0], plays[1]);
@@ -454,7 +411,7 @@ export function beginResolution(state, cards, scores, synergy, tsukkomi = null) 
 
 export function cpuWouldFlush(pending, player) {
   const play = pending.plays[player];
-  if (play.score < 0) return true;
+  if (play.out) return true;
   if (pending.damage[player] >= RULES.flushAt) return true;
   return false;
 }
@@ -519,3 +476,5 @@ export function finishRound(state) {
 }
 
 export { normalizeCards };
+
+export { GAUGE };

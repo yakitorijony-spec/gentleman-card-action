@@ -1,32 +1,67 @@
-import { combatPower, cpuThinkSeconds, cpuWouldFlush, judgePhrase, lockIn, playPeek, playShuffle, timeBonus, RULES } from "./engine.js";
+import { GAUGE, RULES, combatPower, cpuThinkSeconds, gaugePower, cpuWouldFlush, judgePhrase, lockIn, playPeek, playShuffle, timeBonus } from "./engine.js";
 
-function cpuBonus(score) {
-  return score > 0 ? timeBonus(RULES.turnSeconds - cpuThinkSeconds(score)) : 0;
+/**
+ * コンピュータ紳士の強さ。危険ゾーン（70〜）ではゲージがぼやけて見える前提で、
+ * noise はその見誤りの幅、cap は「ここまでなら攻める」と思う見かけのゲージ。強いほどギリギリを狙う。
+ */
+export const CPU_LEVELS = {
+  弱い: { noise: 12, cap: 80 },
+  普通: { noise: 7, cap: 90 },
+  強い: { noise: 3, cap: 97 },
+};
+
+function cpuBonus(power) {
+  return power > 0 ? timeBonus(RULES.turnSeconds - cpuThinkSeconds(power)) : 0;
 }
 
 function cpuPower(option) {
-  return combatPower({ score: option.score, timeBonus: cpuBonus(option.score) });
+  return combatPower({ power: option.power, timeBonus: cpuBonus(option.power) });
 }
 
-function bestOf(options) {
-  return options.reduce((best, option) => (cpuPower(option) > cpuPower(best) ? option : best));
+function gaussian(rng) {
+  const u = Math.max(1e-9, rng());
+  const v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
-function enumerate(state, player, cards, scores, synergy) {
+/** 見かけのゲージ。70 までは正確、危険ゾーンでは強さに応じてぶれる。 */
+function perceive(option, level, rng) {
+  if (option.gauge < GAUGE.dangerFrom) return option.gauge;
+  return option.gauge + gaussian(rng) * level.noise;
+}
+
+/**
+ * 意味不明は避け、見かけのゲージが cap 以下の中で、見かけの戦闘力が一番高い手。
+ * 全部越えて見えたら、見かけのゲージが一番低い手。CPU は本当に越えているかは知らない。
+ */
+function bestOf(options, level, rng) {
+  const sane = options.filter((option) => !option.dud);
+  const pool = sane.length ? sane : options;
+  const looked = pool.map((option) => {
+    const seen = perceive(option, level, rng);
+    const est = cpuPower({ power: gaugePower(Math.min(seen, GAUGE.max), option.fun) });
+    return { option, seen, est };
+  });
+  const safe = looked.filter((item) => item.seen <= level.cap);
+  if (safe.length === 0) return looked.reduce((low, item) => (item.seen < low.seen ? item : low));
+  return safe.reduce((best, item) => (item.est > best.est ? item : best));
+}
+
+function enumerate(state, player, tables) {
   const hand = state.hands[player];
   const singles = [];
   const triples = [];
   for (const noun of hand.meishi) {
     for (const nani of hand.nani) {
       for (const dou of hand.dou) {
-        const judged = judgePhrase(cards, scores, synergy, nani, [dou], noun);
+        const judged = judgePhrase(tables, nani, [dou], noun);
         singles.push({ nani, dou: [dou], noun, extra: false, ...judged });
       }
       if (hand.magic.includes("extra") && hand.dou.length >= 2) {
         for (let a = 0; a < hand.dou.length; a++) {
           for (let b = a + 1; b < hand.dou.length; b++) {
             const dou = [hand.dou[a], hand.dou[b]];
-            const judged = judgePhrase(cards, scores, synergy, nani, dou, noun);
+            const judged = judgePhrase(tables, nani, dou, noun);
             triples.push({ nani, dou, noun, extra: true, ...judged });
           }
         }
@@ -36,25 +71,32 @@ function enumerate(state, player, cards, scores, synergy) {
   return { singles, triples };
 }
 
-export function cpuAct(state, player, cards, scores, synergy) {
+export function cpuAct(state, player, tables) {
+  const level = CPU_LEVELS[state.cpuLevel] || CPU_LEVELS.普通;
+  const rng = state.rng;
   if (state.hands[player].magic.includes("peek")) {
     const pool = state.hands[1 - player];
     const any = pool.nani.length + pool.dou.length + pool.meishi.length + pool.magic.length > 0;
-    if (any) playPeek(state, cards, player);
+    if (any) playPeek(state, cards(tables), player);
   }
-  let { singles, triples } = enumerate(state, player, cards, scores, synergy);
-  if (singles.length && bestOf(singles).score <= 3 && state.hands[player].magic.includes("shuffle")) {
-    playShuffle(state, player);
-    ({ singles, triples } = enumerate(state, player, cards, scores, synergy));
+  let { singles, triples } = enumerate(state, player, tables);
+  if (singles.length && state.hands[player].magic.includes("shuffle")) {
+    const best = bestOf(singles, level, rng);
+    if (best.est <= 60) {
+      playShuffle(state, player);
+      ({ singles, triples } = enumerate(state, player, tables));
+    }
   }
   if (singles.length === 0) return null;
-  let choice = bestOf(singles);
+  const single = bestOf(singles, level, rng);
+  let picked = single;
   if (triples.length) {
-    const triple = bestOf(triples);
-    if (cpuPower(triple) >= cpuPower(choice) + 2 * RULES.scale) choice = triple;
+    const triple = bestOf(triples, level, rng);
+    if (triple.seen <= level.cap && triple.est >= single.est + 20) picked = triple;
   }
-  const boost = choice.score >= 10 && state.hands[player].magic.includes("boost");
-  const bonus = cpuBonus(choice.score);
+  const choice = picked.option;
+  const boost = picked.est >= 130 && picked.seen <= level.cap - 4 && state.hands[player].magic.includes("boost");
+  const bonus = cpuBonus(choice.power);
   lockIn(state, player, {
     nani: choice.nani,
     dou: choice.dou,
@@ -65,6 +107,10 @@ export function cpuAct(state, player, cards, scores, synergy) {
   });
   state.notice = null;
   return choice;
+}
+
+function cards(tables) {
+  return tables.cards;
 }
 
 export function cpuFlushDecision(pending, player) {

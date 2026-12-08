@@ -870,3 +870,111 @@ summary { min-height: 44px; display: flex; align-items: center; color: var(--bra
   }
   .bit { opacity: 1; transform: none; }
 }
+
+/* ノットエレガントゲージ */
+.gauge { display: grid; gap: 3px; }
+.gauge-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.gauge-num { font-family: var(--serif); font-size: 16px; color: var(--ivory); }
+.gauge[data-zone="danger"] .gauge-num { color: #ff8a5c; animation: gauge-blink 0.9s ease-in-out infinite alternate; }
+.gauge-track {
+  position: relative;
+  height: 14px;
+  background: #100e0c;
+  border: 1px solid rgba(198, 161, 91, 0.45);
+  overflow: hidden;
+}
+.gauge-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w);
+  transform-origin: left center;
+  background: linear-gradient(90deg, #5f7a63, #c9a34e 55%, #e0653a 78%, #b3243a);
+}
+.gauge-fill.grow { animation: gauge-grow 0.55s cubic-bezier(0.2, 1.2, 0.3, 1); }
+.gauge[data-zone="danger"] .gauge-fill {
+  animation: gauge-grow 0.55s cubic-bezier(0.2, 1.2, 0.3, 1), gauge-wobble 0.7s 0.55s ease-in-out infinite alternate;
+}
+.gauge[data-zone="danger"] .gauge-fill:not(.grow) { animation: gauge-wobble 0.7s ease-in-out infinite alternate; }
+.gauge-fog {
+  position: absolute;
+  inset: 0 0 0 70%;
+  border-left: 1px dashed rgba(255, 138, 92, 0.7);
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 120, 70, 0.16) 0 6px, rgba(0, 0, 0, 0.12) 6px 12px);
+}
+.gauge[data-zone="danger"] .gauge-fog { animation: gauge-fog 1.2s linear infinite; }
+.reveal-gauge .gauge-head { color: var(--ivory); font-size: 14px; }
+.reveal-gauge[data-zone="over"] .gauge-fill { width: 100%; background: #b3243a; }
+.reveal-gauge[data-zone="over"] .gauge-head { color: #e07070; }
+@keyframes gauge-grow {
+  from { width: var(--from); }
+  to { width: var(--w); }
+}
+@keyframes gauge-wobble {
+  0% { transform: scaleX(0.9); }
+  35% { transform: scaleX(1.07); }
+  70% { transform: scaleX(0.95); }
+  100% { transform: scaleX(1.1); }
+}
+@keyframes gauge-blink {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
+}
+@keyframes gauge-fog {
+  from { background-position: 0 0; }
+  to { background-position: 34px 0; }
+}
+
+.mode.admin { border-style: dashed; }
+.cpu-level .radios label { min-height: 40px; }
+
+/* センテンス審査 */
+.review .train-phrase { min-height: 3.6em; font-size: clamp(22px, 6.4vw, 32px); }
+.review-grid { display: grid; gap: 6px; }
+.review-grid.vulgar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.review-grid.vulgar .train-choice:last-child { grid-column: 1 / -1; color: var(--muted); }
+.review-grid.fun { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.review-grid .train-choice { min-height: 48px; font-size: 17px; }
+.review-tools { display: flex; justify-content: space-between; gap: 8px; }
+.review-note { color: var(--brass-bright); }
+.review-result h1 { font-family: var(--serif); margin: 0; }
+.review-result h2 {
+  font-family: var(--serif);
+  font-size: 17px;
+  margin: 10px 0 0;
+  color: var(--brass-bright);
+  border-bottom: 1px solid rgba(198, 161, 91, 0.3);
+  padding-bottom: 4px;
+}
+.review-fit { margin: 0; }
+.review-fit b { font-family: var(--serif); font-size: 20px; color: var(--brass-bright); }
+.review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.review-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(198, 161, 91, 0.14);
+  font-size: 15px;
+}
+.review-list li:has(> span:only-child), .review-list li:has(> span:nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr) auto; }
+.review-list small { color: var(--muted); font-size: 11px; margin-left: 6px; }
+.review-list .num { font-family: var(--serif); color: var(--ivory); }
+.review-list .num em { font-style: normal; font-size: 12px; margin-left: 4px; color: var(--muted); }
+.review-list .n { color: var(--muted); font-size: 12px; }
+.review-result textarea {
+  width: 100%;
+  font-size: 13px;
+  background: #100e0c;
+  color: var(--ivory);
+  border: 1px solid rgba(198, 161, 91, 0.4);
+  padding: 8px;
+}

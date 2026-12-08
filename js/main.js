@@ -1,29 +1,33 @@
 import { normalizeCards } from "./cards.js";
-import { cpuAct, cpuDiscardSlots, cpuFlushDecision } from "./cpu.js";
+import { CPU_LEVELS, cpuAct, cpuDiscardSlots, cpuFlushDecision } from "./cpu.js";
 import {
+  GAUGE,
   RULES,
   beginResolution,
   bothLocked,
-  buildLatent,
   combatPower,
   buildLine,
   concealPower,
   createGame,
   fillChoice,
   finishRound,
+  gaugePower,
   judgePhrase,
   lockIn,
   needsDiscard,
   performDiscard,
   playPeek,
   playShuffle,
-  provisionalRange,
   respondFlush,
   timeBonus,
 } from "./engine.js";
+import { gaugeOfWords, gaugeView, mergeModel, weightLevel, wordsOfPick } from "./gauge.js";
+import { REVIEW_ACTIONS, dispatchReview, openReview, renderReview } from "./review.js";
 import { playSfx } from "./sfx.js";
 
-const app = document.querySelector("#app");
+const browser = typeof document !== "undefined";
+const app = browser ? document.querySelector("#app") : null;
+const OVERRIDE_STORE = "gca-gauge-override-v1";
 const TIER_CLASS = {
   健全すぎ: "safe",
   ほのかに際どい: "mild",
@@ -34,7 +38,9 @@ const TIER_CLASS = {
 
 let cards = null;
 let scores = null;
-let synergy = null;
+let baseGauge = null;
+let gaugeModel = null;
+let tables = null;
 let magic = null;
 let magicName = {};
 let tsukkomi = { buckets: {} };
@@ -48,16 +54,13 @@ let dealSeq = 0;
 let flareOn = false;
 let known = [null, null];
 let inspectTimer = null;
-let latent = null;
-let marks = {};
 let powerPhase = "";
+let lastGaugeWidth = 0;
 let turnStart = 0;
 let turnKey = "";
 let turnTick = 0;
 let discardPick = blankDrop();
-let appraiseItems = [];
-let appraiseCursor = 0;
-let appraiseAnswers = {};
+let cpuLevel = "普通";
 
 function blankPick() {
   return { nani: null, dou: [], noun: null, boost: false, extra: false };
@@ -81,12 +84,17 @@ function combatText(play) {
   return formatScore(combatPower(play));
 }
 
-app.addEventListener("change", (event) => {
+if (browser) app.addEventListener("change", (event) => {
+  if (event.target.name === "cpu-level") {
+    cpuLevel = CPU_LEVELS[event.target.value] ? event.target.value : "普通";
+    try { localStorage.setItem("gca-cpu-level", cpuLevel); } catch { /* 保存できない端末がある */ }
+    return;
+  }
   if (event.target.id !== "skip-deal") return;
   try { localStorage.setItem("gca-skip-deal", event.target.checked ? "1" : "0"); } catch { /* 保存できない端末がある */ }
 });
 
-app.addEventListener("click", (event) => {
+if (browser) app.addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
   if (!button || button.disabled) return;
   const action = button.dataset.action;
@@ -106,11 +114,10 @@ app.addEventListener("click", (event) => {
   } else if (action === "confirm") confirm();
   else if (action === "discard-mark") toggleDiscard(button.dataset.frame, Number(button.dataset.slot));
   else if (action === "discard-go") finishDiscard();
-  else if (action === "appraise") openAppraise();
-  else if (action === "stretch") chooseAppraise("stretch", button.dataset.value);
-  else if (action === "risk") chooseAppraise("risk", button.dataset.value);
-  else if (action === "appraise-undo") undoAppraise();
-  else if (action === "appraise-export") exportAppraise();
+  else if (action === "review") {
+    screen = "review";
+    openReview(reviewHost);
+  } else if (REVIEW_ACTIONS.has(action)) reviewHost.dispatch(action, button.dataset);
   else if (action === "dismiss-peek") {
     state.notice = null;
     render();
@@ -128,172 +135,62 @@ app.addEventListener("click", (event) => {
     state = null;
     screen = "title";
     render();
-  } else if (action === "train") openTrain();
-  else if (action === "label") chooseLabel(button.dataset.tier);
-  else if (action === "train-undo") undoLabel();
-  else if (action === "train-export") exportLabels();
+  }
 });
 
-const TRAIN_STORE = "gca-judge-training-v2";
-const TRAIN_LABELS = ["健全すぎ", "ほのかに際どい", "ギリギリ紳士", "完全アウト", "意味が通らない"];
-let trainItems = null;
-let trainCursor = 0;
-let trainAnswers = {};
-let trainHistory = [];
+/** センテンス審査（js/review.js）が使う、ゲームの状態への窓口。 */
+const reviewHost = {
+  get app() { return app; },
+  get cards() { return cards; },
+  get baseGauge() { return baseGauge; },
+  get gaugeModel() { return gaugeModel; },
+  esc,
+  isActive: () => screen === "review",
+  dispatch: (action, dataset) => dispatchReview(reviewHost, action, dataset),
+  applyOverride(override) {
+    try {
+      if (override) localStorage.setItem(OVERRIDE_STORE, JSON.stringify(override));
+      else localStorage.removeItem(OVERRIDE_STORE);
+    } catch {
+      /* 保存できない端末がある */
+    }
+    setGaugeModel(override);
+  },
+  toTitle() {
+    screen = "title";
+    render();
+  },
+};
 
-function loadTrain() {
+function loadOverride() {
   try {
-    const raw = localStorage.getItem(TRAIN_STORE);
-    if (!raw) return { answers: {}, history: [] };
-    const parsed = JSON.parse(raw);
-    return { answers: parsed.answers || {}, history: Array.isArray(parsed.history) ? parsed.history : [] };
+    const raw = localStorage.getItem(OVERRIDE_STORE);
+    return raw ? JSON.parse(raw) : null;
   } catch {
-    return { answers: {}, history: [] };
+    return null;
   }
 }
 
-function saveTrain() {
-  try {
-    localStorage.setItem(TRAIN_STORE, JSON.stringify({ answers: trainAnswers, history: trainHistory }));
-  } catch {
-    /* プライベート閲覧では保存できないことがある */
-  }
-}
-
-function firstUnanswered() {
-  const index = trainItems.findIndex((item) => !trainAnswers[item.id]);
-  return index === -1 ? trainItems.length : index;
-}
-
-async function openTrain() {
-  try {
-  if (!trainItems) {
-    const response = await fetch("docs/owner-calibration.json");
-    if (!response.ok) throw new Error("校正リストを読めません");
-    trainItems = (await response.json()).items;
-  }
-  const stored = loadTrain();
-  trainAnswers = stored.answers;
-  trainHistory = stored.history.filter((id) => trainAnswers[id]);
-  for (const item of trainItems) {
-    if (item.ownerTier && !trainAnswers[item.id]) trainAnswers[item.id] = item.ownerTier;
-  }
-  saveTrain();
-  trainCursor = firstUnanswered();
-  screen = "train";
-  render();
-  } catch (error) {
-    app.innerHTML = `<section class="error"><h1>トレーニングを開けません</h1><p>${esc(error.message)}</p></section>`;
-  }
-}
-
-function nextOpen(from) {
-  for (let index = from; index < trainItems.length; index += 1) {
-    if (!trainAnswers[trainItems[index].id]) return index;
-  }
-  return trainItems.length;
-}
-
-function chooseLabel(tier) {
-  const item = trainItems[trainCursor];
-  if (!item || !TRAIN_LABELS.includes(tier)) return;
-  trainAnswers[item.id] = tier;
-  if (trainHistory[trainHistory.length - 1] !== item.id) trainHistory.push(item.id);
-  trainCursor = nextOpen(trainCursor + 1);
-  saveTrain();
-  render();
-}
-
-function undoLabel() {
-  const id = trainHistory.pop();
-  if (!id) return;
-  delete trainAnswers[id];
-  const index = trainItems.findIndex((item) => item.id === id);
-  trainCursor = index === -1 ? firstUnanswered() : index;
-  saveTrain();
-  render();
-}
-
-function exportCode() {
-  const lines = ["GCA1"];
-  trainItems.forEach((item, index) => {
-    const label = trainAnswers[item.id];
-    if (label) lines.push(`${index + 1} ${item.id} ${label}`);
-  });
-  return lines.join("\n");
-}
-
-async function exportLabels() {
-  const code = exportCode();
-  const box = document.querySelector("#train-code");
-  if (box) {
-    box.hidden = false;
-    box.value = code;
-  }
-  let copied = false;
-  try {
-    await navigator.clipboard.writeText(code);
-    copied = true;
-  } catch {
-    copied = false;
-  }
-  const note = document.querySelector("#train-export-note");
-  if (note) note.textContent = copied ? "コピーしました。チャットに貼ってください。" : "下の文字を選んでコピーしてください。";
-}
-
-function renderTrain() {
-  const total = trainItems.length;
-  const done = trainItems.filter((item) => trainAnswers[item.id]).length;
-  if (trainCursor >= total) {
-    app.innerHTML = `
-      <section class="title">
-        <p class="kicker">審査員トレーニング</p>
-        <h1>${done} / ${total}</h1>
-        <p>ここまでの判定は、この端末に残っています。</p>
-        <button type="button" class="primary" data-action="train-export">判定を書き出す</button>
-        <p id="train-export-note" class="hint"></p>
-        <textarea id="train-code" readonly rows="8"></textarea>
-        <button type="button" class="texty" data-action="train-undo" ${trainHistory.length ? "" : "disabled"}>一つ戻る</button>
-        <button type="button" class="texty" data-action="title">最初に戻る</button>
-      </section>`;
-    return;
-  }
-  const item = trainItems[trainCursor];
-  app.innerHTML = `
-    <section class="train">
-      <p class="kicker">審査員トレーニング</p>
-      <p class="turn" data-testid="train-progress">${done} / ${total}</p>
-      <p class="train-phrase" data-testid="train-phrase">${esc(item.line)}</p>
-      <div class="train-buttons">
-        ${TRAIN_LABELS.map((label) => `<button type="button" class="train-choice" data-action="label" data-tier="${label}">${label}</button>`).join("")}
-      </div>
-      <button type="button" class="texty" data-action="train-undo" ${trainHistory.length ? "" : "disabled"}>一つ戻る</button>
-      <button type="button" class="texty" data-action="train-export">判定を書き出す</button>
-      <p id="train-export-note" class="hint"></p>
-      <textarea id="train-code" readonly rows="6" hidden></textarea>
-      <button type="button" class="texty" data-action="title">中断する</button>
-    </section>`;
+function setGaugeModel(override) {
+  gaugeModel = mergeModel(baseGauge, override);
+  tables = { cards, scores, gauge: gaugeModel };
 }
 
 async function boot() {
   try {
-    const [cardRes, scoreRes, synergyRes, magicRes, tsukkomiRes] = await Promise.all([
+    const [cardRes, scoreRes, gaugeRes, magicRes, tsukkomiRes] = await Promise.all([
       fetch("data/cards.json"),
       fetch("data/scores.json"),
-      fetch("data/synergy.json"),
+      fetch("data/gauge.json"),
       fetch("data/magic.json"),
       fetch("data/tsukkomi.json"),
     ]);
     cards = normalizeCards(await cardRes.json());
     scores = await scoreRes.json();
-    try {
-      const latentRes = await fetch("data/latent.json");
-      marks = latentRes.ok ? (await latentRes.json()).marks || {} : {};
-    } catch {
-      marks = {};
-    }
-    latent = buildLatent(cards, scores, marks);
-    synergy = await synergyRes.json();
+    if (!gaugeRes.ok) throw new Error("ゲージの表を読めません");
+    baseGauge = await gaugeRes.json();
+    setGaugeModel(loadOverride());
+    try { cpuLevel = CPU_LEVELS[localStorage.getItem("gca-cpu-level")] ? localStorage.getItem("gca-cpu-level") : "普通"; } catch { cpuLevel = "普通"; }
     magic = await magicRes.json();
     magicName = Object.fromEntries(magic.cards.map((card) => [card.id, card]));
     tsukkomi = tsukkomiRes.ok ? await tsukkomiRes.json() : { buckets: {} };
@@ -309,11 +206,10 @@ function render() {
   if (screen === "pass" || screen === "flush-pass") return renderPass();
   if (screen === "discard") return renderDiscard();
   if (screen === "build") return renderBuild();
-  if (screen === "appraise") return renderAppraise();
   if (screen === "reveal") return renderReveal();
   if (screen === "flush") return renderFlush();
   if (screen === "end") return renderEnd();
-  if (screen === "train") return renderTrain();
+  if (screen === "review") return renderReview(reviewHost);
 }
 
 function renderTitle() {
@@ -323,7 +219,7 @@ function renderTitle() {
       <div class="ornament" aria-hidden="true"><span></span></div>
       <h1>ジェントルマン<br>カードアクション</h1>
       <p class="epigraph">何が、どうなってる、名詞。</p>
-      <p class="note">二つをつないで呼び名を作り、開いてから審査します。点数はあらかじめ入っています。</p>
+      <p class="note">三つをつないで呼び名を作り、開いてから審査します。際どいほど強く、ノットエレガントゲージが振り切れたら自爆です。</p>
       <div class="mode-list">
         <button type="button" class="mode" data-action="start" data-mode="hotseat">
           <span class="btn-title">二人で一卓</span>
@@ -333,28 +229,31 @@ function renderTitle() {
           <span class="btn-title">一人で稽古</span>
           <span class="btn-sub">コンピュータ紳士と</span>
         </button>
-        <button type="button" class="mode" data-action="train">
-          <span class="btn-title">審査員トレーニング</span>
-          <span class="btn-sub">呼び名を見て、段階だけ選ぶ</span>
-        </button>
-        <button type="button" class="mode" data-action="appraise">
-          <span class="btn-title">フレーズ査定</span>
-          <span class="btn-sub">一語ずつ、伸びしろとアウトしやすさ</span>
+        <button type="button" class="mode admin" data-action="review">
+          <span class="btn-title">センテンス審査</span>
+          <span class="btn-sub">管理者用。下品さと面白さを選んで、ゲージを育てる${gaugeModel?.source && gaugeModel.source !== "base" ? "（調整を反映中）" : ""}</span>
         </button>
       </div>
       <div class="names">
         <label>上の名前<input id="name-a" type="text" maxlength="12" value="あなた"></label>
         <label>下の名前<input id="name-b" type="text" maxlength="12" value="紳士B"></label>
         <p class="hint">一人で稽古するとき、相手はコンピュータ紳士です。</p>
+        <fieldset class="cpu-level">
+          <legend>コンピュータ紳士の強さ</legend>
+          <div class="radios">${Object.keys(CPU_LEVELS).map((level) => `<label><input type="radio" name="cpu-level" value="${level}" ${level === cpuLevel ? "checked" : ""}> ${level}</label>`).join("")}</div>
+        </fieldset>
         <label class="skip-deal"><input id="skip-deal" type="checkbox" ${skipDealSetting() ? "checked" : ""}> 配る演出を省く</label>
       </div>
       <details>
         <summary>卓のきまり</summary>
         <ul class="rules">
-          <li>体力 ${RULES.hp}。戦闘力は点数の ${RULES.scale} 倍。ラウンドは ${RULES.rounds}。持ち時間は ${RULES.turnSeconds} 秒。</li>
+          <li>体力 ${RULES.hp}。ラウンドは ${RULES.rounds}。持ち時間は ${RULES.turnSeconds} 秒。</li>
+          <li>語にはそれぞれ下品度があり、選ぶたびにノットエレガントゲージが伸びる。意味が重なる組み合わせは上乗せ。</li>
+          <li>ゲージが高いほど戦闘力が上がる（70 からはさらに上乗せ）。70 から先は危険ゾーンで、正確な位置は見えない。</li>
+          <li>ゲージが 100 を超えていたら完全アウト。開けるまで誰にも分からない。相手のゲージも対決まで見えない。</li>
           <li>手札は何が ${RULES.nani}、どうなってる ${RULES.dou}、名詞 ${RULES.meishi}。出したあとは捨てて引き直せる。魔法は最大 ${RULES.magicMax}。</li>
           <li>高い点の側がラウンドを取り、その点数が相手のダメージ。同点はダメージなし。</li>
-          <li>完全アウトは、自分の体力が減る。意味不明は点数0で、誰の体力も減らない。</li>
+          <li>完全アウトは、自分の体力が減る。相手がプラスなら、さらに相手の攻撃も受ける。意味不明は戦闘力0で、誰の体力も減らない。</li>
           <li>ブーストは勝ちで2倍、負けでその2倍を自分から。</li>
           <li>紳士協定は判定のあと。結ぶと、そのラウンドのダメージは全部無かったことになる。</li>
           <li>エクストラを持っていることは、相手からも燃えた裏面で分かります。</li>
@@ -371,14 +270,16 @@ function start(mode) {
   lastConfig = {
     mode,
     names: mode === "cpu"
-      ? [readName("#name-a", "あなた"), "コンピュータ紳士"]
+      ? [readName("#name-a", "あなた"), `コンピュータ紳士（${cpuLevel}）`]
       : [readName("#name-a", "紳士A"), readName("#name-b", "紳士B")],
+    cpuLevel,
   };
   beginMatch();
 }
 
 function beginMatch() {
   state = createGame({ ...lastConfig, cards, magic });
+  lastGaugeWidth = 0;
   pick = blankPick();
   detail = null;
   deal = null;
@@ -394,7 +295,7 @@ function openBuilder() {
     return;
   }
   if (state.mode === "cpu" && state.builder === 1 && !state.locked[1]) {
-    cpuAct(state, 1, cards, scores, synergy);
+    cpuAct(state, 1, tables);
     state.builder = 0;
   }
   pick = blankPick();
@@ -430,6 +331,7 @@ function renderBuild() {
   const flare = flareOn ? `<div class="flare-burst" data-testid="flare"></div>` : "";
   flareOn = false;
   const power = powerBanner();
+  const meter = gaugeHtml();
   app.innerHTML = `
     <header class="mast">
       <p class="kicker">第 ${state.roundsPlayed + 1} ラウンド</p>
@@ -441,6 +343,7 @@ function renderBuild() {
     </section>
     <section class="scoreboard">${fighter(1 - player)}${fighter(player)}</section>
     ${timerHtml()}
+    ${meter}
     ${power.html}
     <div class="hand-rows" data-testid="fan">
       ${rowHtml("何が", "nani", hand.nani)}
@@ -493,7 +396,32 @@ function selectedKinds() {
 
 function currentJudged() {
   if (pick.nani == null || pick.noun == null || pick.dou.length === 0) return null;
-  return judgePhrase(cards, scores, synergy, pick.nani, pick.dou, pick.noun);
+  return judgePhrase(tables, pick.nani, pick.dou, pick.noun);
+}
+
+function pickedWords() {
+  return wordsOfPick(cards, pick.nani, pick.dou, pick.noun);
+}
+
+function pickSeed() {
+  return (pick.nani ?? 0) * 7 + pick.dou.reduce((sum, index) => sum * 31 + index + 1, 0) * 13 + (pick.noun ?? 0) * 101 + 1;
+}
+
+/** ノットエレガントゲージ。0〜70 は数値どおり、70 から先は揺れて位置が分からない。 */
+function gaugeHtml() {
+  const words = pickedWords();
+  if (words.length === 0) {
+    lastGaugeWidth = 0;
+    return `<section class="gauge" data-testid="gauge" data-zone="idle"><div class="gauge-head"><span>ノットエレガントゲージ</span><span class="gauge-num">0</span></div><div class="gauge-track"><div class="gauge-fill" style="--w:0%"></div><div class="gauge-fog"></div></div></section>`;
+  }
+  const view = gaugeView(gaugeOfWords(gaugeModel, words), pickSeed());
+  const grow = view.width !== lastGaugeWidth ? "grow" : "";
+  const from = lastGaugeWidth;
+  lastGaugeWidth = view.width;
+  return `<section class="gauge" data-testid="gauge" data-zone="${view.zone}">
+    <div class="gauge-head"><span>ノットエレガントゲージ</span><span class="gauge-num">${esc(view.label)}</span></div>
+    <div class="gauge-track"><div class="gauge-fill ${grow}" style="--from:${from.toFixed(1)}%;--w:${view.width.toFixed(1)}%"></div><div class="gauge-fog"></div></div>
+  </section>`;
 }
 
 function powerBanner() {
@@ -501,27 +429,22 @@ function powerBanner() {
   const bonus = timeBonus(secondsLeft());
   if (kinds.length >= 3) {
     const judged = currentJudged();
-    const label = concealPower(judged.score, bonus);
+    const label = concealPower(judged, bonus);
     const phase = label === "？？？" ? "secret" : "number";
     return {
       phase,
-      html: `<section class="power-banner zap" data-testid="power" data-phase="${phase}"><p class="kicker">確定の戦闘力</p><p class="power-num">${label}</p></section>`,
+      html: `<section class="power-banner zap" data-testid="power" data-phase="${phase}"><p class="kicker">${phase === "secret" ? "危険ゾーンの戦闘力" : "確定の戦闘力"}</p><p class="power-num">${label}</p></section>`,
     };
   }
   if (kinds.length === 2) {
-    const range = provisionalRange(kinds.map((kind) => latentOf(kind)));
+    const partial = gaugeOfWords(gaugeModel, pickedWords());
+    const label = partial >= GAUGE.dangerFrom ? "？？？" : `${gaugePower(partial) + bonus}〜`;
     return {
       phase: "range",
-      html: `<section class="power-banner zap" data-testid="power" data-phase="range"><p class="kicker">仮の戦闘力</p><p class="power-num">${range.low}〜${range.high}</p></section>`,
+      html: `<section class="power-banner zap" data-testid="power" data-phase="range"><p class="kicker">仮の戦闘力</p><p class="power-num">${label}</p></section>`,
     };
   }
   return { phase: "idle", html: `<section class="power-banner" data-testid="power" data-phase="idle"><p class="kicker">戦闘力</p><p class="power-num">—</p></section>` };
-}
-
-function latentOf(kind) {
-  const index = kind === "nani" ? pick.nani : kind === "noun" ? pick.noun : pick.dou[0];
-  const list = latent[kind === "noun" ? "meishi" : kind];
-  return list[index];
 }
 
 function notePower(phase) {
@@ -562,7 +485,7 @@ function startTurnClock() {
     if (power?.dataset.phase === "number") {
       const judged = currentJudged();
       const num = power.querySelector(".power-num");
-      if (judged && num) num.textContent = concealPower(judged.score, timeBonus(left));
+      if (judged && num) num.textContent = concealPower(judged, timeBonus(left));
     }
     if (left <= 0) {
       timeoutPlay();
@@ -794,23 +717,23 @@ function detailHtml() {
     const card = cards.nani[entry.index];
     kind = "何が";
     title = card.text;
-    body = "呼び名の主語です。先っぽが、根元が、のように、普通にも想像にも読めます。";
+    body = `呼び名の主語です。先っぽが、根元が、のように、普通にも想像にも読めます。${vulgarHint("nani", card.text)}`;
     playLabel = pick.nani === entry.index ? "戻す" : "出す";
   } else if (entry.frame === "dou") {
     const card = cards.dou[entry.index];
     kind = "どうなってる";
     title = card.text;
-    body = "呼び名の状態です。何が、のあと、名詞の前につながります。";
+    body = `呼び名の状態です。何が、のあと、名詞の前につながります。${vulgarHint("dou", card.text)}`;
     playLabel = pick.dou.includes(entry.index) ? "戻す" : "出す";
   } else if (entry.frame === "noun") {
     const card = cards.meishi[entry.index];
     title = card.text;
     if (card.gekiatsu) {
       kind = "激アツ名詞";
-      body = `音が際どい名詞です。呼び名の点数が ${cards.gekiatsuBonus} 点上がります。完全アウトのときは上がりません。`;
+      body = `音が際どい名詞です。ゲージを押し上げやすい代わりに、振り切れやすくもあります。${vulgarHint("meishi", card.text)}`;
     } else {
       kind = "名詞";
-      body = "呼び名の着地点です。";
+      body = `呼び名の着地点です。${vulgarHint("meishi", card.text)}`;
     }
     playLabel = pick.noun === entry.index ? "戻す" : "出す";
   } else {
@@ -839,6 +762,10 @@ function detailHtml() {
       <button type="button" class="texty" data-action="close-detail">閉じる</button>
     </div>
   </div>`;
+}
+
+function vulgarHint(kind, text) {
+  return `下品度の目安は「${weightLevel(gaugeModel, kind, text)}」。組み合わせで上下します。`;
 }
 
 function queueInspect(key) {
@@ -971,8 +898,8 @@ function confirm(bonusOverride) {
   });
   pick = blankPick();
   if (state.mode === "cpu") {
-    if (!state.locked[1]) cpuAct(state, 1, cards, scores, synergy);
-    beginResolution(state, cards, scores, synergy, tsukkomi);
+    if (!state.locked[1]) cpuAct(state, 1, tables);
+    beginResolution(state, tables, tsukkomi);
     screen = "reveal";
     render();
     return;
@@ -983,7 +910,7 @@ function confirm(bonusOverride) {
     render();
     return;
   }
-  beginResolution(state, cards, scores, synergy, tsukkomi);
+  beginResolution(state, tables, tsukkomi);
   screen = "reveal";
   render();
 }
@@ -995,6 +922,7 @@ function renderReveal() {
       <p class="who">${esc(state.names[play.player])}${play.boost ? " ・ブースト" : ""}${play.extra ? " ・エクストラ" : ""}</p>
       <p class="composed ${play.gekiatsu ? "ignite" : ""} ${play.extra ? "burning" : ""}" data-testid="line-${play.player}">${esc(play.line)}</p>
       <p class="stamp ${TIER_CLASS[play.tier]}" data-testid="tier-${play.player}">${esc(play.tier)}</p>
+      ${revealGauge(play)}
       <p class="score-num ${TIER_CLASS[play.tier]}" data-testid="score-${play.player}">${combatText(play)}</p>
       <p data-testid="comment-${play.player}">${esc(play.comment)}</p>
     </article>`).join("");
@@ -1008,6 +936,15 @@ function renderReveal() {
       <p class="planned" data-testid="plan">${plan}</p>
       <button type="button" class="primary" data-action="after-reveal">${pending.flushQueue.length ? "紳士協定を確認" : "ダメージを確定"}</button>
     </section>`;
+}
+
+function revealGauge(play) {
+  const width = Math.min(100, play.gauge);
+  const label = play.out ? `ゲージ ${Math.round(play.gauge)}　振り切れ` : `ゲージ ${Math.round(play.gauge)}`;
+  return `<div class="gauge reveal-gauge" data-zone="${play.out ? "over" : play.gauge >= GAUGE.dangerFrom ? "hot" : "clear"}" data-testid="gauge-${play.player}">
+    <div class="gauge-head"><span>${label}</span></div>
+    <div class="gauge-track"><div class="gauge-fill grow" style="--from:0%;--w:${width.toFixed(1)}%"></div></div>
+  </div>`;
 }
 
 function afterReveal() {
@@ -1067,124 +1004,6 @@ function renderDiscard() {
     </section>`;
 }
 
-const APPRAISE_STORE = "gca-phrase-appraisal-v1";
-
-function appraiseKey(item) {
-  return `${item.kind}:${item.text}`;
-}
-
-function loadAppraise() {
-  try {
-    const raw = localStorage.getItem(APPRAISE_STORE);
-    return raw ? JSON.parse(raw).answers || {} : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveAppraise() {
-  try {
-    localStorage.setItem(APPRAISE_STORE, JSON.stringify({ answers: appraiseAnswers }));
-  } catch {
-    /* 保存できないことがある */
-  }
-}
-
-function openAppraise() {
-  appraiseItems = [
-    ...cards.nani.map((card) => ({ kind: "nani", label: "何が", text: card.text })),
-    ...cards.dou.map((card) => ({ kind: "dou", label: card.gekiatsu ? "激アツどうなってる" : "どうなってる", text: card.text })),
-    ...cards.meishi.map((card) => ({ kind: "meishi", label: card.gekiatsu ? "激アツ名詞" : "名詞", text: card.text })),
-  ];
-  appraiseAnswers = loadAppraise();
-  const index = appraiseItems.findIndex((item) => {
-    const answer = appraiseAnswers[appraiseKey(item)];
-    return !answer?.stretch || !answer?.risk;
-  });
-  appraiseCursor = index === -1 ? appraiseItems.length : index;
-  screen = "appraise";
-  render();
-}
-
-function chooseAppraise(field, value) {
-  const item = appraiseItems[appraiseCursor];
-  if (!item) return;
-  const key = appraiseKey(item);
-  appraiseAnswers[key] = { ...(appraiseAnswers[key] || {}), [field]: value };
-  if (appraiseAnswers[key].stretch && appraiseAnswers[key].risk) appraiseCursor += 1;
-  saveAppraise();
-  render();
-}
-
-function undoAppraise() {
-  if (appraiseCursor === 0) return;
-  appraiseCursor -= 1;
-  delete appraiseAnswers[appraiseKey(appraiseItems[appraiseCursor])];
-  saveAppraise();
-  render();
-}
-
-function appraiseCode() {
-  const lines = ["GPA1"];
-  for (const item of appraiseItems) {
-    const answer = appraiseAnswers[appraiseKey(item)];
-    if (answer?.stretch && answer?.risk) lines.push(`${item.kind} ${item.text} ${answer.stretch} ${answer.risk}`);
-  }
-  return lines.join("\n");
-}
-
-async function exportAppraise() {
-  const code = appraiseCode();
-  const box = document.querySelector("#appraise-code");
-  if (box) {
-    box.hidden = false;
-    box.value = code;
-  }
-  try {
-    await navigator.clipboard.writeText(code);
-  } catch {
-    /* 画面の文字をコピーする */
-  }
-}
-
-function renderAppraise() {
-  const total = appraiseItems.length;
-  const done = appraiseItems.filter((item) => {
-    const answer = appraiseAnswers[appraiseKey(item)];
-    return answer?.stretch && answer?.risk;
-  }).length;
-  if (appraiseCursor >= total) {
-    app.innerHTML = `
-      <section class="title">
-        <p class="kicker">フレーズ査定</p>
-        <h1>${done} / ${total}</h1>
-        <button type="button" class="primary" data-action="appraise-export">査定を書き出す</button>
-        <textarea id="appraise-code" readonly rows="8"></textarea>
-        <button type="button" class="texty" data-action="appraise-undo">一つ戻る</button>
-        <button type="button" class="texty" data-action="title">最初に戻る</button>
-      </section>`;
-    return;
-  }
-  const item = appraiseItems[appraiseCursor];
-  const answer = appraiseAnswers[appraiseKey(item)] || {};
-  const choices = (field, values) => values.map((value) => `<button type="button" class="train-choice ${answer[field] === value ? "on" : ""}" data-action="${field}" data-value="${value}">${value}</button>`).join("");
-  app.innerHTML = `
-    <section class="train" data-testid="appraise">
-      <p class="kicker">フレーズ査定</p>
-      <p class="turn" data-testid="appraise-progress">${done} / ${total}</p>
-      <p class="hint">${esc(item.label)}</p>
-      <p class="train-phrase" data-testid="appraise-word">${esc(item.text)}</p>
-      <p class="kicker">伸びしろ</p>
-      <div class="train-buttons">${choices("stretch", ["大", "中", "小"])}</div>
-      <p class="kicker">アウトしやすさ</p>
-      <div class="train-buttons">${choices("risk", ["高", "中", "低"])}</div>
-      <button type="button" class="texty" data-action="appraise-undo" ${appraiseCursor ? "" : "disabled"}>一つ戻る</button>
-      <button type="button" class="texty" data-action="appraise-export">査定を書き出す</button>
-      <textarea id="appraise-code" readonly rows="6" hidden></textarea>
-      <button type="button" class="texty" data-action="title">中断する</button>
-    </section>`;
-}
-
 function toggleDiscard(frame, slot) {
   const list = discardPick[frame];
   const at = list.indexOf(slot);
@@ -1219,9 +1038,10 @@ function renderEnd() {
     </section>`;
 }
 
-if (new URLSearchParams(location.search).has("e2e")) {
+if (browser && new URLSearchParams(location.search).has("e2e")) {
   window.__gca = {
     cards: () => cards,
+    gauge: () => gaugeModel,
     state: () => state,
     setHand(player, hand) {
       state.hands[player] = {
@@ -1239,4 +1059,4 @@ if (new URLSearchParams(location.search).has("e2e")) {
   };
 }
 
-boot();
+if (browser) boot();
