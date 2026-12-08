@@ -1,6 +1,7 @@
 {
+  "locale": "ja",
   "gekiatsuBonus": 3,
-  "note": "呼び名は「何が」＋「どうなってる」＋名詞。名詞は文字列か {\"text\",\"gekiatsu\":true}。激アツの加算は gekiatsuBonus。完全アウトと意味不明には加算しない。",
+  "note": "日本語の語リスト。別言語にするときはこのファイルと scores.json、synergy.json を差し替える。名詞は文字列か {\"text\",\"gekiatsu\":true}。激アツの加算は gekiatsuBonus。完全アウトと意味不明には加算しない。",
   "nani": [
     "先っぽが",
     "根元が",
@@ -104,7 +105,7 @@
     { "text": "チンチラ", "gekiatsu": true },
     { "text": "オナガ", "gekiatsu": true },
     { "text": "コンドミニアム", "gekiatsu": true },
-    { "text": "フェラガモ", "gekiatsu": true },
+    { "text": "ちんげんさい", "gekiatsu": true },
     { "text": "オナモミ", "gekiatsu": true },
     { "text": "エロイカ", "gekiatsu": true }
   ]
