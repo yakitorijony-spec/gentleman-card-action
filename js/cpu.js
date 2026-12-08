@@ -47,22 +47,26 @@ function bestOf(options, level, rng) {
   return safe.reduce((best, item) => (item.est > best.est ? item : best));
 }
 
+/** 手の候補。「俺の」を持っていれば、付けた版も候補に入れる（ゲージが上がるので cap で自然に選別される）。 */
 function enumerate(state, player, tables) {
   const hand = state.hands[player];
   const singles = [];
   const triples = [];
-  for (const noun of hand.meishi) {
-    for (const nani of hand.nani) {
-      for (const dou of hand.dou) {
-        const judged = judgePhrase(tables, nani, [dou], noun);
-        singles.push({ nani, dou: [dou], noun, extra: false, ...judged });
-      }
-      if (hand.magic.includes("extra") && hand.dou.length >= 2) {
-        for (let a = 0; a < hand.dou.length; a++) {
-          for (let b = a + 1; b < hand.dou.length; b++) {
-            const dou = [hand.dou[a], hand.dou[b]];
-            const judged = judgePhrase(tables, nani, dou, noun);
-            triples.push({ nani, dou, noun, extra: true, ...judged });
+  const ores = hand.magic.includes("ore") ? [false, true] : [false];
+  for (const ore of ores) {
+    for (const noun of hand.meishi) {
+      for (const nani of hand.nani) {
+        for (const dou of hand.dou) {
+          const judged = judgePhrase(tables, nani, [dou], noun, null, Math.random, ore);
+          singles.push({ nani, dou: [dou], noun, extra: false, ...judged, ore });
+        }
+        if (hand.magic.includes("extra") && hand.dou.length >= 2) {
+          for (let a = 0; a < hand.dou.length; a++) {
+            for (let b = a + 1; b < hand.dou.length; b++) {
+              const dou = [hand.dou[a], hand.dou[b]];
+              const judged = judgePhrase(tables, nani, dou, noun, null, Math.random, ore);
+              triples.push({ nani, dou, noun, extra: true, ...judged, ore });
+            }
           }
         }
       }
@@ -102,6 +106,7 @@ export function cpuAct(state, player, tables) {
     dou: choice.dou,
     noun: choice.noun,
     extra: choice.extra,
+    ore: choice.ore,
     boost,
     timeBonus: bonus,
   });

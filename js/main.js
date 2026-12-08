@@ -52,6 +52,7 @@ let detail = null;
 let deal = null;
 let dealSeq = 0;
 let flareOn = false;
+let oreOn = false;
 let known = [null, null];
 let inspectTimer = null;
 let powerPhase = "";
@@ -63,7 +64,7 @@ let discardPick = blankDrop();
 let cpuLevel = "普通";
 
 function blankPick() {
-  return { nani: null, dou: [], noun: null, boost: false, extra: false };
+  return { nani: null, dou: [], noun: null, boost: false, extra: false, ore: false };
 }
 
 function blankDrop() {
@@ -257,6 +258,7 @@ function renderTitle() {
           <li>ブーストは勝ちで2倍、負けでその2倍を自分から。</li>
           <li>紳士協定は判定のあと。結ぶと、そのラウンドのダメージは全部無かったことになる。</li>
           <li>エクストラを持っていることは、相手からも燃えた裏面で分かります。</li>
+          <li>俺のは名詞の前に「俺の」を付ける。ゲージが上乗せされ戦闘力も少し上がるが、完全アウトに近づく。</li>
         </ul>
       </details>
     </section>`;
@@ -330,6 +332,8 @@ function renderBuild() {
   const foe = opponentBacks(1 - player);
   const flare = flareOn ? `<div class="flare-burst" data-testid="flare"></div>` : "";
   flareOn = false;
+  const oreBurst = oreOn ? `<div class="ore-burst" data-testid="ore-burst" aria-hidden="true"><span>俺の</span></div>` : "";
+  oreOn = false;
   const power = powerBanner();
   const meter = gaugeHtml();
   app.innerHTML = `
@@ -352,13 +356,14 @@ function renderBuild() {
     </div>
     ${magicHtml(hand)}
     <footer class="dock">
-      <p class="composed ${previewGekiatsu() ? "ignite" : ""} ${pick.extra ? "burning" : ""}" data-testid="preview">${esc(previewText())}</p>
+      <p class="composed ${previewGekiatsu() ? "ignite" : ""} ${pick.extra ? "burning" : ""} ${pick.ore ? "ore" : ""}" data-testid="preview">${esc(previewText())}</p>
       <button type="button" class="primary" data-action="confirm" ${ready() ? "" : "disabled"}>この呼び名で伺う</button>
     </footer>
     ${detailHtml()}
     ${peekHtml()}
     ${dealHtml()}
-    ${flare}`;
+    ${flare}
+    ${oreBurst}`;
   notePower(power.phase);
 }
 
@@ -396,15 +401,15 @@ function selectedKinds() {
 
 function currentJudged() {
   if (pick.nani == null || pick.noun == null || pick.dou.length === 0) return null;
-  return judgePhrase(tables, pick.nani, pick.dou, pick.noun);
+  return judgePhrase(tables, pick.nani, pick.dou, pick.noun, null, Math.random, pick.ore);
 }
 
 function pickedWords() {
-  return wordsOfPick(cards, pick.nani, pick.dou, pick.noun);
+  return wordsOfPick(cards, pick.nani, pick.dou, pick.noun, pick.ore);
 }
 
 function pickSeed() {
-  return (pick.nani ?? 0) * 7 + pick.dou.reduce((sum, index) => sum * 31 + index + 1, 0) * 13 + (pick.noun ?? 0) * 101 + 1;
+  return (pick.nani ?? 0) * 7 + pick.dou.reduce((sum, index) => sum * 31 + index + 1, 0) * 13 + (pick.noun ?? 0) * 101 + (pick.ore ? 7 : 1);
 }
 
 /** ノットエレガントゲージ。0〜70 は数値どおり、70 から先は揺れて位置が分からない。 */
@@ -510,6 +515,7 @@ function timeoutPlay() {
   pick.dou = filled.dou;
   pick.noun = filled.noun;
   pick.extra = filled.extra && state.hands[state.builder].magic.includes("extra");
+  pick.ore = filled.ore && state.hands[state.builder].magic.includes("ore");
   confirm(0);
 }
 
@@ -594,6 +600,9 @@ function magicIcon(id) {
   }
   if (id === "boost") {
     return `<svg ${common}><path d="M18 3 8 18h7l-2 11 12-17h-8l1-9z" fill="currentColor"/></svg>`;
+  }
+  if (id === "ore") {
+    return `<svg ${common}><circle cx="16" cy="9" r="5" fill="currentColor"/><path d="M6 29c0-6 4.5-10 10-10s10 4 10 10z" fill="currentColor"/><path d="M23 4l2-2M26 8h3M9 4 7 2M6 8H3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
   }
   if (id === "flush") {
     return `<svg ${common}><path d="M7 3h13l5 5v21H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11 10h9M11 14h9M11 18h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="23" r="3.2" fill="currentColor"/></svg>`;
@@ -749,6 +758,7 @@ function detailHtml() {
     title = "魔法";
     body = info?.text || "";
     if (entry.id === "extra") body += "持っていることは、相手からも燃えた裏面で分かります。";
+    if (entry.id === "ore") body += `ゲージは目安で +${gaugeModel.words?.ore?.["俺の"] ?? 0}。例：先っぽが湿ってる俺のバナナ。`;
     if (!info || info.timing === "after") {
       canPlay = false;
       body += "判定のあと、ダメージの前に使います。";
@@ -830,6 +840,10 @@ function playKey(key) {
   pick[entry.id] = turningOn;
   if (!pick.extra && pick.dou.length > 1) pick.dou = pick.dou.slice(0, 1);
   if (entry.id === "extra" && turningOn) flareOn = true;
+  if (entry.id === "ore" && turningOn) {
+    oreOn = true;
+    playSfx("magic-ore");
+  }
   render();
 }
 
@@ -845,7 +859,7 @@ function fighter(player) {
 function previewText() {
   if (pick.nani == null || pick.noun == null || pick.dou.length === 0) return "何が、どうなってる、名詞を選ぶ";
   if (pick.extra && pick.dou.length < 2) return "どうなってるをもう一枚";
-  return buildLine(cards, pick.nani, pick.dou, pick.noun);
+  return buildLine(cards, pick.nani, pick.dou, pick.noun, pick.ore);
 }
 
 function previewGekiatsu() {
@@ -901,6 +915,7 @@ function confirm(bonusOverride) {
     noun: pick.noun,
     extra: pick.extra,
     boost: pick.boost,
+    ore: pick.ore,
     timeBonus: bonus,
   });
   pick = blankPick();
@@ -926,8 +941,8 @@ function renderReveal() {
   const pending = state.pending;
   const articles = pending.plays.map((play) => `
     <article>
-      <p class="who">${esc(state.names[play.player])}${play.boost ? " ・ブースト" : ""}${play.extra ? " ・エクストラ" : ""}</p>
-      <p class="composed ${play.gekiatsu ? "ignite" : ""} ${play.extra ? "burning" : ""}" data-testid="line-${play.player}">${esc(play.line)}</p>
+      <p class="who">${esc(state.names[play.player])}${play.boost ? " ・ブースト" : ""}${play.extra ? " ・エクストラ" : ""}${play.ore ? " ・俺の" : ""}</p>
+      <p class="composed ${play.gekiatsu ? "ignite" : ""} ${play.extra ? "burning" : ""} ${play.ore ? "ore" : ""}" data-testid="line-${play.player}">${esc(play.line)}</p>
       <p class="stamp ${TIER_CLASS[play.tier]}" data-testid="tier-${play.player}">${esc(play.tier)}</p>
       ${revealGauge(play)}
       <p class="score-num ${TIER_CLASS[play.tier]}" data-testid="score-${play.player}">${combatText(play)}</p>

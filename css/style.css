@@ -999,3 +999,58 @@ summary { min-height: 44px; display: flex; align-items: center; color: var(--bra
   border: 1px solid rgba(198, 161, 91, 0.4);
   padding: 8px;
 }
+
+/* 激アツのどうなってる：選んでも暗い炎の地に白い字のまま、はっきり読めるように。 */
+.card.dou-hot.selected {
+  background:
+    radial-gradient(circle at 50% 120%, rgba(255, 170, 60, 0.95), transparent 58%),
+    linear-gradient(180deg, #8a2e10, #2a0f08);
+  outline: 3px solid #ffe08a;
+  box-shadow: 0 0 16px rgba(255, 120, 30, 0.9), 0 12px 18px rgba(0, 0, 0, 0.4);
+}
+.card.dou-hot.selected .card-text,
+.card.dou-hot.selected .pip,
+.card.dou-hot.selected .flame {
+  color: #fffaf2;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+/* 魔法「俺の」 */
+.magic-ore { background: linear-gradient(180deg, #f6e0f0, #b8508f); color: #2a0e20; border-color: #6a1c4c; }
+.card.magic-ore.selected {
+  background: linear-gradient(180deg, #ffd2ec, #c0408a);
+  color: #1e0816;
+  outline-color: #ff8fcf;
+  box-shadow: 0 0 14px rgba(255, 110, 190, 0.8), 0 12px 18px rgba(0, 0, 0, 0.4);
+}
+.composed.ore {
+  border-color: #d0609f;
+  box-shadow: 0 0 12px rgba(220, 90, 170, 0.55);
+}
+.ore-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 55%, rgba(220, 80, 160, 0.42), transparent 45%);
+  animation: flare 0.8s ease forwards;
+}
+.ore-burst span {
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ffe6f4;
+  text-shadow: 0 0 18px rgba(255, 80, 170, 0.9), 0 3px 0 #6a1c4c;
+  animation: ore-pop 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) forwards;
+}
+@keyframes ore-pop {
+  0% { transform: scale(0.3) rotate(-8deg); opacity: 0; }
+  35% { transform: scale(1.15) rotate(3deg); opacity: 1; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ore-burst, .ore-burst span { animation: none; opacity: 0; }
+}

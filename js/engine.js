@@ -1,7 +1,7 @@
 /** 何が＋どうなってる＋名詞の対局。判定はノットエレガントゲージ（js/gauge.js）で、意味不明だけ採点表で決める。 */
 
 import { douPairId, naniPairId, normalizeCards } from "./cards.js";
-import { GAUGE, funOfWords, gaugeOfWords, wordsOfPick } from "./gauge.js";
+import { GAUGE, ORE, funOfWords, gaugeOfWords, wordsOfPick } from "./gauge.js";
 import { bucketKey } from "./genre.js";
 
 export const RULES = Object.freeze({
@@ -81,10 +81,10 @@ export function tierOfGauge(gauge) {
   return "健全すぎ";
 }
 
-export function buildLine(cards, naniIndex, douIndexes, nounIndex) {
+export function buildLine(cards, naniIndex, douIndexes, nounIndex, ore = false) {
   const nani = cards.nani[naniIndex].text;
   const states = douIndexes.map((index) => cards.dou[index].text);
-  const noun = cards.meishi[nounIndex].text;
+  const noun = `${ore ? ORE : ""}${cards.meishi[nounIndex].text}`;
   if (states.length > 1) return `${nani}、${states.join("、")}、${noun}`;
   return `${nani}${states[0]}${noun}`;
 }
@@ -135,29 +135,31 @@ function pairRow(table, id) {
 
 /**
  * 三節（エクストラで四節）の判定。tables = { cards, scores, gauge }。
+ * ore = 魔法「俺の」。名詞の前に俺のを付け、ゲージと面白さに gauge.json の ore を足す。
  * ゲージ = 語の weight の合計 + 組み合わせ補正（js/gauge.js）。100 を超えたら完全アウト。
  * 超えていなくて、採点表のペアに意味不明（0 点）があれば意味不明。
  * それ以外はゲージで段階を決め、戦闘力はゲージに連動する。
  */
-export function judgePhrase(tables, naniIndex, douIndexes, nounIndex, tsukkomi = null, rng = Math.random) {
+export function judgePhrase(tables, naniIndex, douIndexes, nounIndex, tsukkomi = null, rng = Math.random, ore = false) {
   const { cards, scores, gauge: model } = tables;
   const parts = [
     pairRow(scores.nani, naniPairId(naniIndex, nounIndex)),
     ...douIndexes.map((index) => douRow(cards, scores, index, nounIndex)),
   ];
-  const words = wordsOfPick(cards, naniIndex, douIndexes, nounIndex);
+  const words = wordsOfPick(cards, naniIndex, douIndexes, nounIndex, ore);
   const gauge = gaugeOfWords(model, words);
   const fun = funOfWords(model, words);
   const out = gauge > GAUGE.max;
   const dud = !out && parts.some((row) => row.score === 0);
   const tier = out ? "完全アウト" : dud ? "意味不明" : tierOfGauge(gauge);
   const power = out ? -outDamage(gauge) : dud ? 0 : gaugePower(gauge, fun);
-  const line = buildLine(cards, naniIndex, douIndexes, nounIndex);
+  const line = buildLine(cards, naniIndex, douIndexes, nounIndex, ore);
   const noun = cards.meishi[nounIndex].text;
   const judged = {
     line,
     gauge,
     fun,
+    ore: !!ore,
     out,
     dud,
     power,
@@ -207,7 +209,7 @@ export function fillChoice(hand, pick, rng = Math.random) {
   while (dou.length < want && pool.length) dou.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
   const noun = pick.noun != null && hand.meishi.includes(pick.noun) ? pick.noun : roll(hand.meishi);
   const extra = !!pick.extra && dou.length >= 2;
-  return { nani, dou: extra ? dou.slice(0, 2) : dou.slice(0, 1), noun, extra, boost: !!pick.boost };
+  return { nani, dou: extra ? dou.slice(0, 2) : dou.slice(0, 1), noun, extra, boost: !!pick.boost, ore: !!pick.ore };
 }
 
 function shuffle(list, rng) {
@@ -352,17 +354,20 @@ export function lockIn(state, player, choice) {
     throw new Error("どうなってるを一枚選んでください");
   }
   if (choice.boost && !hand.magic.includes("boost")) throw new Error("ブーストがありません");
+  if (choice.ore && !hand.magic.includes("ore")) throw new Error("俺のがありません");
   hand.nani.splice(hand.nani.indexOf(choice.nani), 1);
   for (const index of dou) hand.dou.splice(hand.dou.indexOf(index), 1);
   hand.meishi.splice(hand.meishi.indexOf(choice.noun), 1);
   if (choice.extra) hand.magic.splice(hand.magic.indexOf("extra"), 1);
   if (choice.boost) hand.magic.splice(hand.magic.indexOf("boost"), 1);
+  if (choice.ore) hand.magic.splice(hand.magic.indexOf("ore"), 1);
   state.locked[player] = {
     nani: choice.nani,
     dou,
     noun: choice.noun,
     extra: !!choice.extra,
     boost: !!choice.boost,
+    ore: !!choice.ore,
     timeBonus: choice.timeBonus || 0,
   };
 }
@@ -392,7 +397,7 @@ export function bothLocked(state) {
 export function beginResolution(state, tables, tsukkomi = null) {
   const plays = [0, 1].map((player) => {
     const lock = state.locked[player];
-    const judged = judgePhrase(tables, lock.nani, lock.dou, lock.noun, tsukkomi, state.rng);
+    const judged = judgePhrase(tables, lock.nani, lock.dou, lock.noun, tsukkomi, state.rng, lock.ore);
     return {
       player,
       ...judged,
@@ -454,6 +459,7 @@ export function finishRound(state) {
     state.discards.meishi.push(lock.noun);
     if (lock.boost) state.discards.magic.push("boost");
     if (lock.extra) state.discards.magic.push("extra");
+    if (lock.ore) state.discards.magic.push("ore");
   }
   state.log.push({
     plays: pending.plays,

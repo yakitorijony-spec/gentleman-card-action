@@ -5,6 +5,7 @@
 import {
   FUN_LABELS,
   KIND_LABEL,
+  ORE,
   VULGAR_LABELS,
   analyzeAnswers,
   exportGaugeCode,
@@ -72,8 +73,9 @@ function save() {
 }
 
 export function lineOf(entry) {
-  if (entry.dou.length > 1) return `${entry.nani}、${entry.dou.join("、")}、${entry.noun}`;
-  return `${entry.nani}${entry.dou[0]}${entry.noun}`;
+  const noun = `${entry.ore ? ORE : ""}${entry.noun}`;
+  if (entry.dou.length > 1) return `${entry.nani}、${entry.dou.join("、")}、${noun}`;
+  return `${entry.nani}${entry.dou[0]}${noun}`;
 }
 
 /** 旧「審査員トレーニング」の id（w14-d20-n06 / w05-d03-d17-n15）を語に戻す。 */
@@ -173,6 +175,7 @@ function commit(host) {
     nani: current.nani,
     dou: current.dou,
     noun: current.noun,
+    ...(current.ore ? { ore: true } : {}),
     vulgar: pending.vulgar,
     fun: pending.vulgar === "意味不明" ? null : pending.fun,
     src: "review",
@@ -205,7 +208,7 @@ export function dispatchReview(host, action, dataset) {
     const last = [...data.answers].reverse().find((answer) => answer.src === "review");
     if (!last) return;
     data.answers.splice(data.answers.lastIndexOf(last), 1);
-    data.current = { nani: last.nani, dou: last.dou, noun: last.noun, id: sentenceId(last) };
+    data.current = { nani: last.nani, dou: last.dou, noun: last.noun, ...(last.ore ? { ore: true } : {}), id: sentenceId(last) };
     pending = { vulgar: null, fun: null };
     save();
   } else if (action === "review-analyze") {
@@ -255,7 +258,7 @@ export function renderReview(host) {
       <p class="kicker">センテンス審査</p>
       <p class="turn" data-testid="review-progress">回答 ${total}（面白さ ${withFun}${legacy ? `・取り込み ${legacy}` : ""}）${total < 30 ? "　いまは幅広く出題中" : "　迷いどころを優先して出題中"}</p>
       ${note ? `<p class="hint review-note">${esc(note)}</p>` : ""}
-      <p class="hint">${current && current.dou.length > 1 ? "エクストラ（四節）" : "三節"}</p>
+      <p class="hint">${current && current.dou.length > 1 ? "エクストラ（四節）" : "三節"}${current?.ore ? "・魔法 俺の" : ""}</p>
       <p class="train-phrase" data-testid="review-phrase">${current ? esc(lineOf(current)) : "出題できる文がありません"}</p>
       <p class="kicker">下品さ</p>
       <div class="review-grid vulgar">${choices("review-vulgar", VULGAR_LABELS, pending.vulgar, (label) => VULGAR_TEXT[label])}</div>

@@ -11,7 +11,10 @@ export const GAUGE = Object.freeze({
 });
 
 export const KINDS = ["nani", "dou", "meishi"];
-export const KIND_LABEL = { nani: "何が", dou: "どうなってる", meishi: "名詞" };
+/** カード以外でゲージに乗る語。ore は魔法カード「俺の」（名詞の前に付く）。 */
+export const ORE = "俺の";
+export const WORD_KINDS = [...KINDS, "ore"];
+export const KIND_LABEL = { nani: "何が", dou: "どうなってる", meishi: "名詞", ore: "魔法" };
 
 export const VULGAR_LABELS = ["上品", "ほのか", "ギリギリ", "アウト", "意味不明"];
 export const FUN_LABELS = ["低", "中", "高"];
@@ -35,13 +38,14 @@ export function pairKey(a, b) {
   return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
 
-/** 選んだカードを、ゲージ計算用の語の並びにする。factor はエクストラ時の縮小。 */
-export function wordsOfPick(cards, naniIndex, douIndexes, nounIndex) {
+/** 選んだカードを、ゲージ計算用の語の並びにする。factor はエクストラ時の縮小。ore は「俺の」。 */
+export function wordsOfPick(cards, naniIndex, douIndexes, nounIndex, ore = false) {
   const words = [];
   if (naniIndex != null) words.push({ kind: "nani", text: cards.nani[naniIndex].text, factor: 1 });
   const factor = douIndexes.length > 1 ? GAUGE.extraFactor : 1;
   for (const index of douIndexes) words.push({ kind: "dou", text: cards.dou[index].text, factor });
   if (nounIndex != null) words.push({ kind: "meishi", text: cards.meishi[nounIndex].text, factor: 1 });
+  if (ore) words.push({ kind: "ore", text: ORE, factor: 1 });
   return words;
 }
 
@@ -51,6 +55,7 @@ export function wordsOfTexts(entry) {
     { kind: "nani", text: entry.nani, factor: 1 },
     ...entry.dou.map((text) => ({ kind: "dou", text, factor })),
     { kind: "meishi", text: entry.noun, factor: 1 },
+    ...(entry.ore ? [{ kind: "ore", text: ORE, factor: 1 }] : []),
   ];
 }
 
@@ -65,8 +70,9 @@ function pairFactor(a, b) {
 /** ゲージの生の値（100 を超えうる）。部分的な選択にも使える。 */
 export function gaugeOfWords(model, words) {
   if (words.length === 0) return 0;
-  // base は三枚そろって満額。選ぶたびに三分の一ずつ伸びる。
-  let sum = (model.base || 0) * Math.min(1, words.length / 3);
+  // base は三枚そろって満額。選ぶたびに三分の一ずつ伸びる（「俺の」は枚数に数えない）。
+  const picked = words.filter((word) => word.kind !== "ore").length;
+  let sum = (model.base || 0) * Math.min(1, picked / 3);
   for (const word of words) sum += word.factor * wordWeight(model, word.kind, word.text);
   for (let i = 0; i < words.length; i += 1) {
     for (let j = i + 1; j < words.length; j += 1) {
@@ -84,8 +90,8 @@ export function funOfWords(model, words) {
   return sum;
 }
 
-export function phraseGauge(model, cards, naniIndex, douIndexes, nounIndex) {
-  return gaugeOfWords(model, wordsOfPick(cards, naniIndex, douIndexes, nounIndex));
+export function phraseGauge(model, cards, naniIndex, douIndexes, nounIndex, ore = false) {
+  return gaugeOfWords(model, wordsOfPick(cards, naniIndex, douIndexes, nounIndex, ore));
 }
 
 /** 表示用。0〜70 は数値どおり、70 以上は危険ゾーンで位置がぼやける。 */
@@ -116,7 +122,7 @@ export function mergeModel(base, override) {
     fun: {},
     source: override.source || "override",
   };
-  for (const kind of KINDS) {
+  for (const kind of WORD_KINDS) {
     merged.words[kind] = { ...(base.words?.[kind] || {}), ...(override.words?.[kind] || {}) };
     merged.fun[kind] = { ...(base.fun?.[kind] || {}), ...(override.fun?.[kind] || {}) };
   }
@@ -126,7 +132,7 @@ export function mergeModel(base, override) {
 /* ───────── センテンス審査：出題 ───────── */
 
 export function sentenceId(entry) {
-  return `${entry.nani}|${entry.dou.join("+")}|${entry.noun}`;
+  return `${entry.nani}|${entry.dou.join("+")}|${entry.ore ? ORE : ""}${entry.noun}`;
 }
 
 function wordCounts(answers) {
@@ -154,6 +160,7 @@ export function nextSentence(model, cards, answers, seen, rng = Math.random, tri
   let best = null;
   for (let t = 0; t < tries; t += 1) {
     const extra = rng() < 0.18;
+    const ore = rng() < 0.15;
     const nani = roll(cards.nani.length);
     const first = roll(cards.dou.length);
     const dou = [first];
@@ -168,6 +175,7 @@ export function nextSentence(model, cards, answers, seen, rng = Math.random, tri
       dou: dou.map((index) => cards.dou[index].text),
       noun: cards.meishi[noun].text,
     };
+    if (ore) entry.ore = true;
     const id = sentenceId(entry);
     if (seen.has(id)) continue;
     const words = wordsOfTexts(entry);
@@ -288,7 +296,7 @@ export function analyzeAnswers(model, answers, { lambda = 2.5, funLambda = 3 } =
     : new Array(meta.length).fill(0);
 
   const next = { ...model, words: {}, fun: {}, source: "analysis" };
-  for (const kind of KINDS) {
+  for (const kind of WORD_KINDS) {
     next.words[kind] = { ...(model.words?.[kind] || {}) };
     next.fun[kind] = { ...(model.fun?.[kind] || {}) };
   }
@@ -312,7 +320,7 @@ export function analyzeAnswers(model, answers, { lambda = 2.5, funLambda = 3 } =
   const fitBefore = scored.filter((row) => inBand(row.before, row.answer.vulgar)).length;
   const fitAfter = scored.filter((row) => inBand(row.after, row.answer.vulgar)).length;
 
-  const allWords = KINDS.flatMap((kind) =>
+  const allWords = WORD_KINDS.flatMap((kind) =>
     Object.keys(next.words[kind]).map((text) => {
       const found = meta[keys.get(wordKey(kind, text))];
       return found || { kind, text, n: 0, nFun: 0, before: wordWeight(model, kind, text), after: next.words[kind][text], delta: 0, fun: 0 };
@@ -387,8 +395,8 @@ export function parseGaugeCode(code) {
   if (!text.startsWith("GCG1 ")) throw new Error("GCG1 で始まるコードではありません");
   const body = JSON.parse(text.slice(5));
   if (!body.words || !KINDS.every((kind) => typeof body.words[kind] === "object")) throw new Error("words がありません");
-  for (const kind of KINDS) {
-    for (const [word, value] of Object.entries(body.words[kind])) {
+  for (const kind of WORD_KINDS) {
+    for (const [word, value] of Object.entries(body.words[kind] || {})) {
       if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${word} の weight が数ではありません`);
     }
   }

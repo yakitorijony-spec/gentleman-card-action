@@ -4,12 +4,12 @@
  *   node scripts/import-gauge.mjs code.txt          … 差分を表示（書かない）
  *   node scripts/import-gauge.mjs code.txt --write  … data/gauge.json に書く
  *   pbpaste | node scripts/import-gauge.mjs - --write
- * 語の weight（words）と面白さ（fun）だけを入れ替える。組み合わせ補正（pairs）と base はそのまま。
+ * 語の weight（words）と面白さ（fun）だけを入れ替える。魔法「俺の」の上乗せ（words.ore）も含む。組み合わせ補正（pairs）と base はそのまま。
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { KINDS, parseGaugeCode } from "../js/gauge.js";
+import { KINDS, ORE, WORD_KINDS, parseGaugeCode } from "../js/gauge.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -24,13 +24,15 @@ const path = join(root, "data/gauge.json");
 const gauge = JSON.parse(readFileSync(path, "utf8"));
 const cards = JSON.parse(readFileSync(join(root, "data/cards.json"), "utf8"));
 const known = Object.fromEntries(KINDS.map((kind) => [kind, new Set(cards[kind].map((item) => (typeof item === "string" ? item : item.text)))]));
+known.ore = new Set([ORE]);
 
 const changes = [];
 const unknown = [];
-for (const kind of KINDS) {
+for (const kind of WORD_KINDS) {
   gauge.fun ??= {};
   gauge.fun[kind] ??= {};
-  for (const [text, value] of Object.entries(body.words[kind])) {
+  gauge.words[kind] ??= {};
+  for (const [text, value] of Object.entries(body.words[kind] || {})) {
     if (!known[kind].has(text)) {
       unknown.push(`${kind}:${text}`);
       continue;

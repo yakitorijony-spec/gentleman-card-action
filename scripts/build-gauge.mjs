@@ -199,8 +199,9 @@ if (process.argv.includes("--write")) {
     version: 1,
     about: "ノットエレガントゲージ。ゲージ = base + Σ 語の weight（エクストラ時のどうなってるは ×0.7）+ Σ 組み合わせ補正（pairs）。100 を超えたら完全アウト。fun は面白さの戦闘力補正。scripts/build-gauge.mjs が旧採点表から推定、scripts/import-gauge.mjs がセンテンス審査の書き出しコードを反映する。",
     base: model.base,
-    words: model.words,
-    fun: model.fun,
+    // 魔法「俺の」は採点表に無いので、今の gauge.json の値を引き継ぐ。
+    words: { ...model.words, ore: read("data/gauge.json").words?.ore || { 俺の: 12 } },
+    fun: { ...model.fun, ore: read("data/gauge.json").fun?.ore || { 俺の: 4 } },
     pairs: Object.fromEntries(Object.entries(model.pairs).sort()),
   };
   writeFileSync(join(root, "data/gauge.json"), `${JSON.stringify(out, null, 1)}\n`);

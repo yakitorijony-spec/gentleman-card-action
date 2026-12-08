@@ -112,6 +112,38 @@ engine.finishRound(game);
 console.log(`  結んだあとの体力 [${game.hp}]`);
 assert.deepEqual(game.hp, [RULES.hp, RULES.hp]);
 
+console.log("\n■ 魔法「俺の」");
+const oreArgs = [idx("nani", "先っぽが"), [idx("dou", "湿ってる")], idx("meishi", "バナナ")];
+const plainOre = judgePhrase(tables, ...oreArgs);
+const withOre = judgePhrase(tables, ...oreArgs, null, Math.random, true);
+show("なし", plainOre);
+show("俺の", withOre, `  面白さ ${withOre.fun}`);
+assert.equal(withOre.line, "先っぽが湿ってる俺のバナナ");
+assert.ok(withOre.gauge >= plainOre.gauge + gauge.words.ore["俺の"]);
+assert.ok(withOre.out || withOre.power > plainOre.power);
+const oreGame = engine.createGame({ mode: "cpu", cards, magic, rng: () => 0.3 });
+oreGame.hands[0] = { nani: [oreArgs[0]], dou: oreArgs[1].slice(), meishi: [oreArgs[2]], magic: ["ore"] };
+oreGame.hands[1] = { nani: [low.n], dou: low.d.slice(), meishi: [low.m], magic: [] };
+assert.throws(() => engine.lockIn(oreGame, 1, { nani: low.n, dou: low.d, noun: low.m, ore: true }));
+engine.lockIn(oreGame, 0, { nani: oreArgs[0], dou: oreArgs[1], noun: oreArgs[2], ore: true });
+engine.lockIn(oreGame, 1, { nani: low.n, dou: low.d, noun: low.m });
+const orePending = engine.beginResolution(oreGame, tables);
+assert.equal(orePending.plays[0].line, withOre.line);
+engine.finishRound(oreGame);
+assert.ok(oreGame.discards.magic.includes("ore"));
+console.log(`  対局で使用 → ${orePending.plays[0].line}  ダメージ [${orePending.damage}]  捨て札に 俺の`);
+let cpuOre = 0;
+let oreSeed = 5;
+const oreRng = () => ((oreSeed = (oreSeed * 1103515245 + 12345) % 2147483648) / 2147483648);
+for (let i = 0; i < 200; i += 1) {
+  const g = engine.createGame({ mode: "cpu", cards, magic, rng: oreRng });
+  g.hands[1].magic = ["ore"];
+  const choice = cpuAct(g, 1, tables);
+  if (choice.ore) cpuOre += 1;
+}
+console.log(`  CPU（普通）が「俺の」を持っているとき使った割合 ${((cpuOre / 200) * 100).toFixed(0)}%`);
+assert.ok(cpuOre > 0);
+
 console.log("\n■ コンピュータ紳士の強さ（初手 400 局）");
 let seed = 11;
 const rng = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
@@ -144,12 +176,16 @@ for (let i = 0; i < 60; i += 1) {
   const vulgar = g > 100 ? "アウト" : g >= 85 ? "ギリギリ" : g >= 50 ? "ほのか" : "上品";
   answers.push({ ...q, vulgar, fun: q.noun.length > 4 ? "高" : "中" });
 }
+console.log(`  俺の付きの出題 ${answers.filter((x) => x.ore).length}/60  例: ${answers.find((x) => x.ore)?.id}`);
+assert.ok(answers.some((x) => x.ore));
 const { model, report } = analyzeAnswers(gauge, answers);
 console.log(`  帯に入った割合 ${report.fitBefore}/${report.judged} → ${report.fitAfter}/${report.judged}`);
 console.log(`  先っぽが の weight ${gauge.words.nani["先っぽが"]} → ${model.words.nani["先っぽが"]}（回答 ${answers.filter((x) => x.nani === "先っぽが").length} 件）`);
 console.log(`  押し上げトップ3: ${report.pushers.slice(0, 3).map((w) => `${w.text}${w.after}`).join(" ")}`);
+console.log(`  俺の の上乗せ ${gauge.words.ore["俺の"]} → ${model.words.ore["俺の"]}`);
 const code = exportGaugeCode(model, { n: answers.length });
 assert.equal(parseGaugeCode(code).words.nani["先っぽが"], model.words.nani["先っぽが"]);
+assert.equal(parseGaugeCode(code).words.ore["俺の"], model.words.ore["俺の"]);
 console.log(`  書き出しコード ${code.length} 文字、読み戻し OK`);
 const legacy = entryFromLegacyId(cards, "w05-d03-d17-n15", { line: "汁が、ぬるっとしてる、立ってる、習字の筆", cards: { nani: "w05", dou: ["d03", "d17"], noun: "n15" } });
 console.log(`  旧トレーニングの取り込み: ${sentenceId(legacy)}`);
